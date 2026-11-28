@@ -35,6 +35,14 @@ public class Listing implements Serializable {
     @NotBlank(message = "Category is required")
     private String category;
 
+    //google maps stuff --------------------------------
+    @NotBlank(message = "Location is required")
+    private String location;
+
+    private Double latitude;
+    private Double longitude;
+    //-------------------------------------------
+
     // New listings are available by default
     @Enumerated(EnumType.STRING)
     private ListingStatus status = ListingStatus.AVAILABLE;
@@ -151,5 +159,30 @@ private List<ListingPhoto> photos = new ArrayList<>();
 
     public void setPhotos(List<ListingPhoto> photos) {
         this.photos = photos;
+    }
+
+    //google maps API
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(Double latitude) {
+        this.latitude = latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(Double longitude) {
+        this.longitude = longitude;
     }
 }
