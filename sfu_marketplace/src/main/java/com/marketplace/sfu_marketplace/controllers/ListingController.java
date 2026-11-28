@@ -29,8 +29,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
+import java.io.IOException;
 import java.util.List;
+
+import java.util.ArrayList;
 import java.util.Map;
 import com.marketplace.sfu_marketplace.models.Categories;
 
@@ -59,8 +61,7 @@ public class ListingController {
             AccountRepository accountRepository,
             ListingPhotoRepository listingPhotoRepository,
             MessageRepository messageRepository,
-            GoogleMapsService googleMapsService
-        ) {
+            GoogleMapsService googleMapsService,
             Cloudinary cloudinary) {
 
         this.listingRepository = listingRepository;
@@ -227,7 +228,7 @@ public class ListingController {
     } catch (IOException e) {
         System.out.println("GEOCODING ERROR: " + e.getMessage());
 
-        deleteUploadedFiles(savedImagePaths);
+        deleteCloudinaryImages(uploadedPublicIds);
 
         model.addAttribute(
             "photoError",
@@ -239,7 +240,7 @@ public class ListingController {
     } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
 
-        deleteUploadedFiles(savedImagePaths);
+        deleteCloudinaryImages(uploadedPublicIds);
 
         model.addAttribute(
                 "photoError",
