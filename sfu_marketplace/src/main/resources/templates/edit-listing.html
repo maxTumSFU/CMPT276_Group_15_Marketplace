@@ -1,0 +1,316 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Listing</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+
+    <style>
+        .photo-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .photo-card {
+            position: relative;
+            width: 120px;
+            height: 120px;
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .remove-photo {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 25px;
+            height: 25px;
+            border: none;
+            border-radius: 50%;
+            background: #e53935;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Edit Your Listing</h1>
+
+    <!-- Displays photo upload errors -->
+    <p th:if="${photoError}"
+       th:text="${photoError}"
+       style="color: red; text-align: center;">
+    </p>
+
+    <form th:action="@{/listings/{id}/edit(id=${listing.listingId})}"
+          th:object="${listing}"
+          method="post"
+          enctype="multipart/form-data">
+
+        <label for="title">Title:</label>
+        <input type="text" id="title" th:field="*{title}" required>
+        <span th:if="${#fields.hasErrors('title')}"
+              th:errors="*{title}"></span>
+        <br><br>
+
+        <label for="description">Description:</label>
+        <textarea id="description"
+                  th:field="*{description}"
+                  required></textarea>
+        <span th:if="${#fields.hasErrors('description')}"
+              th:errors="*{description}"></span>
+        <br><br>
+
+        <!-- Item location -->
+        <div class="form-group">
+            <label for="location">Item Location</label>
+            <input type="text"
+                   id="location"
+                   th:field="*{location}"
+                   placeholder="SFU Burnaby Campus"
+                   required>
+
+            <p th:if="${#fields.hasErrors('location')}"
+               th:errors="*{location}"
+               class="error">
+            </p>
+        </div>
+
+        <br>
+
+        <label for="price">Price ($):</label>
+        <input type="number"
+               id="price"
+               th:field="*{price}"
+               min="0"
+               step="0.01"
+               required>
+
+        <span th:if="${#fields.hasErrors('price')}"
+              th:errors="*{price}"></span>
+        <br><br>
+
+        <!-- Listing condition -->
+        <label for="condition">Condition:</label>
+        <select id="condition" th:field="*{condition}" required>
+            <option value="">Select condition</option>
+            <option value="NEW">New</option>
+            <option value="USED">Used</option>
+        </select>
+
+        <span th:if="${#fields.hasErrors('condition')}"
+              th:errors="*{condition}"></span>
+        <br><br>
+
+        <!-- Listing category -->
+        <label for="category">Category:</label>
+        <select id="category" th:field="*{category}" required>
+            <option value="">Select a category</option>
+            <option th:each="cat : ${categories}"
+                    th:value="${cat.name()}"
+                    th:text="${cat.displayName}">
+            </option>
+        </select>
+
+        <span th:if="${#fields.hasErrors('category')}"
+              th:errors="*{category}"></span>
+        <br><br>
+
+        <!-- Existing listing photos -->
+        <h3>Current Photos</h3>
+
+        <p>
+            Click the X on a photo to remove it when you save your changes.
+        </p>
+
+        <div id="existing-photo-container" class="photo-container">
+
+            <div class="photo-card"
+                 th:each="photo : ${existingPhotos}"
+                 th:attr="data-photo-id=${photo.photoId}">
+
+                <img th:src="${photo.imagePath}"
+                     alt="Current listing photo">
+
+                <button type="button"
+                        class="remove-photo"
+                        aria-label="Remove photo">
+                    X
+                </button>
+            </div>
+
+        </div>
+
+        <p th:if="${existingPhotos == null or existingPhotos.isEmpty()}">
+            This listing has no photos.
+        </p>
+
+        <!-- Removed photo IDs will be submitted to the controller -->
+        <div id="removed-photo-inputs"></div>
+
+        <br>
+
+        <!-- Add new photos -->
+        <label for="uploadedPhotos">Add New Photos:</label>
+
+        <p>You can have a maximum of 10 photos in total.</p>
+
+        <input type="file"
+               id="uploadedPhotos"
+               name="uploadedPhotos"
+               accept="image/jpeg,image/png,image/webp"
+               multiple>
+
+        <p id="photo-count"></p>
+
+        <!-- New photo previews -->
+        <div id="photo-preview" class="photo-container"></div>
+
+        <br>
+
+        <button type="submit">Save Changes</button>
+
+        <div class="link">
+            <p>
+                <a th:href="@{/listings/{id}(id=${listing.listingId})}">
+                    Cancel
+                </a>
+            </p>
+        </div>
+
+    </form>
+
+    <script th:inline="javascript">
+
+        const existingPhotoCount = /*[[${existingPhotos.size()}]]*/ 0;
+
+        const maxPhotos = 10;
+
+        const existingPhotoContainer =
+            document.getElementById("existing-photo-container");
+
+        const removedPhotoInputs =
+            document.getElementById("removed-photo-inputs");
+
+        const photoInput =
+            document.getElementById("uploadedPhotos");
+
+        const photoPreview =
+            document.getElementById("photo-preview");
+
+        const photoCount =
+            document.getElementById("photo-count");
+
+        let removedPhotoIds = [];
+
+        // Counts the photos that will remain after saving.
+        function updatePhotoCount() {
+
+            const remainingExisting =
+                existingPhotoCount - removedPhotoIds.length;
+
+            const newPhotoCount = photoInput.files.length;
+
+            const total = remainingExisting + newPhotoCount;
+
+            photoCount.textContent =
+                total + " of " + maxPhotos + " photos selected.";
+
+        }
+
+        // Removes an existing photo from the page
+        // and records its ID for the controller.
+        existingPhotoContainer.addEventListener("click", function(event) {
+
+            if (!event.target.classList.contains("remove-photo")) {
+                return;
+            }
+
+            const photoCard = event.target.closest(".photo-card");
+
+            const photoId = photoCard.dataset.photoId;
+
+            if (removedPhotoIds.includes(photoId)) {
+                return;
+            }
+
+            removedPhotoIds.push(photoId);
+
+            const hiddenInput = document.createElement("input");
+
+            hiddenInput.type = "hidden";
+            hiddenInput.name = "removedPhotoIds";
+            hiddenInput.value = photoId;
+
+            removedPhotoInputs.appendChild(hiddenInput);
+
+            // Hide the photo immediately.
+            photoCard.remove();
+
+            updatePhotoCount();
+
+        });
+
+        // Preview newly selected photos.
+        photoInput.addEventListener("change", function() {
+
+            const files = Array.from(this.files);
+
+            photoPreview.innerHTML = "";
+
+            const remainingExisting =
+                existingPhotoCount - removedPhotoIds.length;
+
+            if (remainingExisting + files.length > maxPhotos) {
+
+                alert("You can have a maximum of 10 photos in total.");
+
+                this.value = "";
+
+                photoPreview.innerHTML = "";
+
+                updatePhotoCount();
+
+                return;
+            }
+
+            files.forEach(function(file) {
+
+                if (!file.type.startsWith("image/")) {
+                    return;
+                }
+
+                const image = document.createElement("img");
+
+                image.src = URL.createObjectURL(file);
+                image.alt = "New listing photo";
+
+                image.style.width = "120px";
+                image.style.height = "120px";
+                image.style.objectFit = "cover";
+                image.style.borderRadius = "8px";
+
+                photoPreview.appendChild(image);
+
+            });
+
+            updatePhotoCount();
+
+        });
+
+        updatePhotoCount();
+
+    </script>
+
+</body>
+</html>

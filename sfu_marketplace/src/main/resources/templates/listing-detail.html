@@ -355,15 +355,25 @@
         </button>
     </form>
 
-    <form th:if="${sessionAccount != null and isOwner}"
-        th:action="@{/listings/{id}/delete(id=${listing.listingId})}"
-        method="post">
+   <!-- Edit listing button (only visible to the owner) -->
+<form th:if="${sessionAccount != null and isOwner}"
+      th:action="@{/listings/{id}/edit(id=${listing.listingId})}"
+      method="get">
 
-        <button type="submit">
-            Delete My Listing
-        </button>
-    </form>
+    <button type="submit">
+        Edit My Listing
+    </button>
+</form>
 
+<!-- Delete listing button (only visible to the owner) -->
+<form th:if="${sessionAccount != null and isOwner}"
+      th:action="@{/listings/{id}/delete(id=${listing.listingId})}"
+      method="post">
+
+    <button type="submit">
+        Delete My Listing
+    </button>
+</form>
 
 </body>
 </html>
