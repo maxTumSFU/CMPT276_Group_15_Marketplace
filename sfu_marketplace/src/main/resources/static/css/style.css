@@ -215,6 +215,7 @@ a:has(button) {
 
 /* Individual listing card */
 .listing-card {
+     position: relative;
     background-color: white;
     border-radius: 12px;
     overflow: hidden;
@@ -1019,3 +1020,37 @@ form.category-filters {
     outline-offset: 3px;
 }
 
+.card-favourite-button {
+     position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1;
+    opacity: 1;
+    visibility: visible;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid #dedee5;
+    border-radius: 50%;
+    background: white;
+    color: #9d1738;
+    font-size: 21px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.card-favourite-button:hover {
+    background: #fcebf0;
+}
+
+.card-favourite-button:focus-visible {
+    outline: 2px solid #4b55a1;
+    outline-offset: 2px;
+}
+
+.card-favourite-status {
+    margin: 0;
+    font-size: 14px;
+}

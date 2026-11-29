@@ -13,6 +13,8 @@ import com.marketplace.sfu_marketplace.repositories.AccountRepository;
 import jakarta.servlet.http.HttpSession;
 import com.marketplace.sfu_marketplace.models.Categories;
 import org.springframework.web.bind.annotation.RequestParam;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Controller 
 public class ListingBrowseController {
@@ -31,29 +33,54 @@ public class ListingBrowseController {
     
     // Shows available listings, optionally filtered by category
     @GetMapping("/listings")
-    public String getListings(
-            @RequestParam(name = "categories", required = false)
-            List<Categories> selectedCategories,
-            Model model) {
+        @Transactional(readOnly = true)
+        public String getListings(
+        @RequestParam(name = "categories", required = false)
+        List<Categories> selectedCategories,
+        Model model,
+        @RequestParam(name = "q", defaultValue = "") String q,
+        HttpSession session) {
 
-        if (selectedCategories == null) {
-            selectedCategories = List.of();
-        }
+    if (selectedCategories == null) {
+        selectedCategories = List.of();
+    }
 
-        List<Listing> listings;
+    String keyword = q.strip();
+    boolean hasKeyword = !keyword.isEmpty();
+    boolean hasCategories = !selectedCategories.isEmpty();
 
-        if (selectedCategories.isEmpty()) {
-            listings = listingRepo.findByStatus(ListingStatus.AVAILABLE);
-        } else {
-            listings = listingRepo.findByStatusAndCategoryIn(
-                    ListingStatus.AVAILABLE,
-                    selectedCategories
-            );
-        }
+    List<Listing> listings;
 
+    if (hasKeyword && hasCategories) {
+        listings = listingRepo.findByStatusAndTitleContainingIgnoreCaseAndCategoryIn(
+                ListingStatus.AVAILABLE, keyword, selectedCategories);
+    } else if (hasKeyword) {
+        listings = listingRepo.findByStatusAndTitleContainingIgnoreCase(
+                ListingStatus.AVAILABLE, keyword);
+    } else if (hasCategories) {
+        listings = listingRepo.findByStatusAndCategoryIn(
+                ListingStatus.AVAILABLE, selectedCategories);
+    } else {
+        listings = listingRepo.findByStatus(ListingStatus.AVAILABLE);
+    }
+
+    model.addAttribute("q", keyword);
     model.addAttribute("listings", listings);
     model.addAttribute("categories", Categories.values());
     model.addAttribute("selectedCategories", selectedCategories);
+
+    Account sessionAccount = (Account) session.getAttribute("session_account");
+Set<Integer> favouriteIds = Set.of();
+
+    if (sessionAccount != null) {
+        favouriteIds = accountRepo.findById(sessionAccount.getAccountId())
+                .map(account -> account.getFavourites().stream()
+                        .map(Listing::getListingId)
+                        .collect(Collectors.toSet()))
+                .orElseGet(Set::of);
+    }
+
+    model.addAttribute("favouriteIds", favouriteIds);
 
     return "listings-page";
 }
