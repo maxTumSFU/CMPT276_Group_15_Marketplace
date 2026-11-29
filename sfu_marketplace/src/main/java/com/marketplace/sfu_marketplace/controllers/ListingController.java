@@ -29,11 +29,15 @@ import org.springframework.web.multipart.MultipartFile;
 
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
+import java.io.IOException;
 import java.util.List;
+
+import java.util.ArrayList;
 import java.util.Map;
 import com.marketplace.sfu_marketplace.models.Categories;
 
+
+import com.marketplace.sfu_marketplace.services.GoogleMapsService;
 
 @Controller
 public class ListingController {
@@ -42,6 +46,8 @@ public class ListingController {
     private final AccountRepository accountRepository;
     private final ListingPhotoRepository listingPhotoRepository;
     private final MessageRepository messageRepository;
+    private final GoogleMapsService googleMapsService;
+    
     private final Cloudinary cloudinary;
 
     // Maximum number of photos is 10/listing
@@ -55,12 +61,14 @@ public class ListingController {
             AccountRepository accountRepository,
             ListingPhotoRepository listingPhotoRepository,
             MessageRepository messageRepository,
+            GoogleMapsService googleMapsService,
             Cloudinary cloudinary) {
 
         this.listingRepository = listingRepository;
         this.accountRepository = accountRepository;
         this.listingPhotoRepository = listingPhotoRepository;
         this.messageRepository = messageRepository;
+        this.googleMapsService = googleMapsService;
         this.cloudinary = cloudinary;
     }
     @ModelAttribute("categories")
@@ -211,10 +219,46 @@ public class ListingController {
             return "create-listing";
         }
 
-        try {
-            // Connect the listing to its seller
-            listing.setSeller(account);
-            Listing savedListing = listingRepository.save(listing);
+        //the two coordinates for the map
+        double[] coordinates;
+
+    try {
+        coordinates = googleMapsService.geocodeAddress(listing.getLocation());
+
+    } catch (IOException e) {
+        System.out.println("GEOCODING ERROR: " + e.getMessage());
+
+        deleteCloudinaryImages(uploadedPublicIds);
+
+        model.addAttribute(
+            "photoError",
+            "Could not find that location. Please enter a more specific address."
+        );
+
+        return "create-listing";
+
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+
+        deleteCloudinaryImages(uploadedPublicIds);
+
+        model.addAttribute(
+                "photoError",
+                "The location lookup was interrupted. Please try again."
+        );
+
+        return "create-listing";
+    }
+
+    try {
+        listing.setLatitude(coordinates[0]);
+        listing.setLongitude(coordinates[1]);
+
+        //sets account
+        listing.setSeller(account);
+
+        //saves listing
+        Listing savedListing = listingRepository.save(listing);
 
             System.out.println("LISTING SAVED WITH ID: "
                     + savedListing.getListingId());

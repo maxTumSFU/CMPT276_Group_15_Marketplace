@@ -32,6 +32,14 @@ public class Listing implements Serializable {
     @Enumerated(EnumType.STRING)
     private ItemCondition condition;
 
+    //google maps stuff --------------------------------
+    @NotBlank(message = "Location is required")
+    private String location;
+
+    private Double latitude;
+    private Double longitude;
+    //-------------------------------------------
+
     @NotNull(message = "Please select a category")
     @Enumerated(EnumType.STRING)
     private Categories category;
@@ -151,5 +159,30 @@ private List<ListingPhoto> photos = new ArrayList<>();
 
     public void setPhotos(List<ListingPhoto> photos) {
         this.photos = photos;
+    }
+
+    //google maps API
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(Double latitude) {
+        this.latitude = latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(Double longitude) {
+        this.longitude = longitude;
     }
 }

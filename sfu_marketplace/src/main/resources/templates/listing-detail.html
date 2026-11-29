@@ -108,6 +108,29 @@
 
     </section>
 
+    <!-- google map -->
+    <div class="listing-location"
+        th:if="${listing.latitude != null
+                and listing.longitude != null}">
+
+        <h2>Item Location</h2>
+
+        <p th:text="${listing.location}"></p>
+
+        <iframe
+            width="100%"
+            height="400"
+            style="border: 0;"
+            loading="lazy"
+            th:src="'https://www.google.com/maps?q='
+                    + ${listing.latitude}
+                    + ','
+                    + ${listing.longitude}
+                    + '&output=embed'">
+        </iframe>
+
+    </div>
+
 
     <!-- Save or remove listing from favourites -->
     <form id="favourite-form"
