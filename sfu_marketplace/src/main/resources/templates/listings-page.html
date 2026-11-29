@@ -11,6 +11,17 @@
 
     <h1>SFU Marketplace</h1>
 
+   <div class="listing-search">
+    <label for="listing-search">Search listings</label>
+    <input id="listing-search"
+           type="search"
+           name="q"
+           placeholder="Eg: bike"
+           th:value="${q}"
+           form="listing-filters">
+    <button type="submit" form="listing-filters">Search</button>
+</div>
+
     <!-- Navigation buttons -->
     <div class="listing_page_button_container">
 
@@ -75,7 +86,11 @@
     </div>
     
         <!-- Filter listings by category -->
-<form th:action="@{/listings}" method="get" class="category-filters">
+<!-- Filter listings by category -->
+<form id="listing-filters"
+      th:action="@{/listings}"
+      method="get"
+      class="category-filters">
     <details class="category-dropdown">
         <summary>
             Categories
@@ -91,7 +106,6 @@
                        name="categories"
                        th:value="${cat.name()}"
                        th:checked="${#lists.contains(selectedCategories, cat)}">
-
                 <span th:text="${cat.displayName}">Category</span>
             </label>
 
@@ -147,6 +161,20 @@
                    <p class="card-category" th:text="${item.category.displayName}">
                         Category
                     </p>
+                    
+                    <form class="card-favourite-form"
+                    th:if="${session.session_account != null}"
+                    th:with="saved=${favouriteIds.contains(item.listingId)}"
+                    th:action="@{/favourites/{id}/state(id=${item.listingId})}"
+                    method="post">
+                    <button type="submit"
+                            class="card-favourite-button"
+                            th:attr="aria-pressed=${saved},aria-label=|Favourite ${item.title}|"
+                            th:text="${saved ? '♥' : '♡'}">
+                        ♡
+                    </button>
+                    <p class="card-favourite-status" role="status"></p>
+                </form>
 
                     <a class="view-link"
                        th:href="@{/listings/{id}(id=${item.listingId})}">
@@ -173,6 +201,49 @@
         </p>
 
     </section>
+    <script>
+    for (const form of document.querySelectorAll(".card-favourite-form")) {
+        const button = form.querySelector("button");
+        const status = form.querySelector(".card-favourite-status");
 
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            if (button.disabled) return;
+
+            const shouldSave = button.getAttribute("aria-pressed") !== "true";
+            const data = new FormData(form);
+            data.set("saved", String(shouldSave));
+
+            button.disabled = true;
+            status.textContent = "";
+
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    body: data,
+                    headers: { "Accept": "application/json" }
+                });
+
+                if (response.status === 401 || response.redirected) {
+                    status.textContent = "Please log in again to save listings.";
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error("Could not update favourite");
+                }
+
+                const result = await response.json();
+                button.setAttribute("aria-pressed", String(result.saved));
+                button.textContent = result.saved ? "♥" : "♡";
+            } catch (error) {
+                status.textContent = "Could not update favourites. Please try again.";
+            } finally {
+                button.disabled = false;
+            }
+        });
+    }
+</script>
 </body>
 </html>
