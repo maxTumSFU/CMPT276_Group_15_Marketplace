@@ -1,7 +1,9 @@
+
 package com.marketplace.sfu_marketplace.controllers;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,6 +14,9 @@ import java.util.List;
 import java.util.Map;
 
 import com.marketplace.sfu_marketplace.repositories.AccountRepository;
+import com.marketplace.sfu_marketplace.repositories.ListingRepository;
+import com.marketplace.sfu_marketplace.models.Listing;
+
 import com.marketplace.sfu_marketplace.models.AccountRole;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,49 +25,55 @@ import jakarta.servlet.http.HttpSession;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-
 @Controller
 public class AccountController {
-    private AccountRepository accountRepository;
-    private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-    public AccountController(AccountRepository accountRepository) {
+    private AccountRepository accountRepository;
+    private ListingRepository listingRepository;
+
+    private BCryptPasswordEncoder passwordEncoder =
+            new BCryptPasswordEncoder();
+
+    public AccountController(
+            AccountRepository accountRepository,
+            ListingRepository listingRepository) {
+
         this.accountRepository = accountRepository;
+        this.listingRepository = listingRepository;
     }
 
-    //register page
+    // Register page
     @GetMapping("/register")
     public String getRegister(HttpSession session) {
 
-    //already registered?
-    Account account = (Account) session.getAttribute("session_account");
+        Account account =
+                (Account) session.getAttribute("session_account");
 
-    if (account != null) {
-        return "redirect:/account";
+        if (account != null) {
+            return "redirect:/account";
+        }
+
+        return "register";
     }
 
-    return "register";
-}
-
     @PostMapping("/register")
-    public String register( @RequestParam String username, @RequestParam String email, @RequestParam String password) {
+    public String register(
+            @RequestParam String username,
+            @RequestParam String email,
+            @RequestParam String password) {
 
-        //email already used?
-        List<Account> existingAccounts = accountRepository.findByEmail(email);
+        List<Account> existingAccounts =
+                accountRepository.findByEmail(email);
 
         if (!existingAccounts.isEmpty()) {
             return "register";
         }
 
-        //making new account
         Account account = new Account();
 
         account.setUsername(username);
         account.setEmail(email);
-
-        //hashing password and storing it
         account.setPassword(passwordEncoder.encode(password));
-
         account.setRole(AccountRole.USER);
 
         accountRepository.save(account);
@@ -70,17 +81,24 @@ public class AccountController {
         return "redirect:/login";
     }
 
-    //login page
+    // Login page
     @GetMapping("/login")
-    public String getLogin( Model model, HttpServletRequest request, HttpSession session, HttpServletResponse response) {
+    public String getLogin(
+            Model model,
+            HttpServletRequest request,
+            HttpSession session,
+            HttpServletResponse response) {
 
-        Account account = (Account) session.getAttribute("session_account");
+        Account account =
+                (Account) session.getAttribute("session_account");
 
         if (account == null) {
             return "login";
-        } else { // if already logged in
-            //to prevent caching like in example
-            response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        } else {
+
+            response.setHeader(
+                    "Cache-Control",
+                    "no-cache, no-store, must-revalidate");
             response.setHeader("Pragma", "no-cache");
             response.setHeader("Expires", "0");
 
@@ -91,56 +109,66 @@ public class AccountController {
     }
 
     @PostMapping("/login")
-public String login( @RequestParam Map<String, String> formData, Model model, HttpServletRequest request, HttpSession session, HttpServletResponse response) {
+    public String login(
+            @RequestParam Map<String, String> formData,
+            Model model,
+            HttpServletRequest request,
+            HttpSession session,
+            HttpServletResponse response) {
 
-    //submitted login info
-    String email = formData.get("email");
-    String password = formData.get("password");
+        String email = formData.get("email");
+        String password = formData.get("password");
 
-    //find account using email
-    List<Account> accounts = accountRepository.findByEmail(email);
+        List<Account> accounts =
+                accountRepository.findByEmail(email);
 
-    if (accounts.isEmpty()) {
-   
-    model.addAttribute("error", "Email not found.");
-    return "login";
-}
+        if (accounts.isEmpty()) {
+            model.addAttribute("error", "Email not found.");
+            return "login";
+        }
 
-    Account account = accounts.get(0);
+        Account account = accounts.get(0);
 
-    //check submitted password with hash
-    if (!passwordEncoder.matches(password, account.getPassword())) {
-  
-    model.addAttribute("error", "Incorrect password.");
-    return "login";
-} else {
-        //login successful
-        request.getSession().setAttribute("session_account", account);
+        if (!passwordEncoder.matches(
+                password, account.getPassword())) {
 
-        //prevent caching of protected pages
-        response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        response.setHeader("Pragma", "no-cache");
-        response.setHeader("Expires", "0");
+            model.addAttribute("error", "Incorrect password.");
+            return "login";
 
-        model.addAttribute("account", account);
+        } else {
 
+            request.getSession().setAttribute(
+                    "session_account", account);
 
-        return "redirect:/listings";
+            response.setHeader(
+                    "Cache-Control",
+                    "no-cache, no-store, must-revalidate");
+            response.setHeader("Pragma", "no-cache");
+            response.setHeader("Expires", "0");
+
+            model.addAttribute("account", account);
+
+            return "redirect:/listings";
+        }
     }
-}
 
-    //account page
+    // Account page
     @GetMapping("/account")
-    public String showAccount(HttpSession session, Model model, HttpServletResponse response) {
+    public String showAccount(
+            HttpSession session,
+            Model model,
+            HttpServletResponse response) {
 
-        Account account = (Account) session.getAttribute("session_account");
+        Account account =
+                (Account) session.getAttribute("session_account");
 
         if (account == null) {
             return "redirect:/login";
         }
 
-        //prevent caching
-        response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        response.setHeader(
+                "Cache-Control",
+                "no-cache, no-store, must-revalidate");
         response.setHeader("Pragma", "no-cache");
         response.setHeader("Expires", "0");
 
@@ -149,7 +177,46 @@ public String login( @RequestParam Map<String, String> formData, Model model, Ht
         return "account";
     }
 
-    //logout
+    // Display the listings posted by the logged-in user
+    @GetMapping("/my-listings")
+    @Transactional(readOnly = true)
+    public String showMyListings(
+            HttpSession session,
+            Model model) {
+
+        Account sessionAccount =
+                (Account) session.getAttribute("session_account");
+
+        if (sessionAccount == null) {
+            return "redirect:/login";
+        }
+
+        Account account = accountRepository
+                .findById(sessionAccount.getAccountId())
+                .orElse(null);
+
+        if (account == null) {
+            return "redirect:/login";
+        }
+
+        List<Integer> listingIds = account.getListingIds();
+
+        List<Listing> listings;
+
+        if (listingIds == null || listingIds.isEmpty()) {
+            listings = List.of();
+        } else {
+            listings =
+                    listingRepository.findByListingIdIn(listingIds);
+        }
+
+        model.addAttribute("account", account);
+        model.addAttribute("listings", listings);
+
+        return "my-listings";
+    }
+
+    // Logout
     @PostMapping("/logout")
     public String logout(HttpSession session) {
 
@@ -157,5 +224,4 @@ public String login( @RequestParam Map<String, String> formData, Model model, Ht
 
         return "redirect:/login";
     }
-    
 }
