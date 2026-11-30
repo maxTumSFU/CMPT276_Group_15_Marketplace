@@ -4,7 +4,7 @@ import com.marketplace.sfu_marketplace.models.Account;
 import com.marketplace.sfu_marketplace.models.Listing;
 import com.marketplace.sfu_marketplace.repositories.AccountRepository;
 import com.marketplace.sfu_marketplace.repositories.ListingRepository;
-
+import org.springframework.web.servlet.view.RedirectView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
@@ -26,18 +26,22 @@ class FavouritesControllerTest {
     private AccountRepository accountRepository;
     private ListingRepository listingRepository;
 
-    @BeforeEach
-    void setUp() {
-        accountRepository = mock(AccountRepository.class);
-        listingRepository = mock(ListingRepository.class);
+  @BeforeEach
+        void setUp() {
+    accountRepository = mock(AccountRepository.class);
+    listingRepository = mock(ListingRepository.class);
 
-        mockMvc = MockMvcBuilders.standaloneSetup(
-                new FavouritesController(
-                        accountRepository,
-                        listingRepository
-                )
-        ).build();
-    }
+    mockMvc = MockMvcBuilders
+            .standaloneSetup(new FavouritesController(accountRepository, listingRepository))
+            .setViewResolvers((viewName, locale) -> {
+                if (viewName.startsWith("redirect:")) {
+                    return new RedirectView(viewName.substring("redirect:".length()));
+                }
+
+                return (model, request, response) -> {};
+            })
+            .build();
+}
 
     private Account createAccount(int id) {
         Account account = new Account();

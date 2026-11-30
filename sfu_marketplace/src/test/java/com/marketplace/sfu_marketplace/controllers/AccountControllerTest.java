@@ -23,19 +23,19 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import com.marketplace.sfu_marketplace.models.AccountRole;
-import com.marketplace.sfu_marketplace.repositories.AccountRepository;
-
 import com.marketplace.sfu_marketplace.models.Account;
 import com.marketplace.sfu_marketplace.models.AccountRole;
 import com.marketplace.sfu_marketplace.repositories.AccountRepository;
+import com.marketplace.sfu_marketplace.repositories.ListingRepository;
 
 public class AccountControllerTest {
     
     private MockMvc mockMvc;
+        
 
     @Mock
+        private ListingRepository listingRepository;
+        @Mock
     private AccountRepository accountRepository;
 
     //fix to let it understand redirections better
@@ -44,7 +44,7 @@ public class AccountControllerTest {
         MockitoAnnotations.openMocks(this);
 
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new AccountController(accountRepository))
+                .standaloneSetup(new AccountController(accountRepository, listingRepository))
                 .setViewResolvers((viewName, locale) -> {
                     if (viewName.startsWith("redirect:")) {
                         return new RedirectView(
