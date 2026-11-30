@@ -108,19 +108,22 @@
 
 </form>
 
-                    <!-- View listing details -->
-                    <a class="view-link"
-                       th:href="@{/listings/{id}(id=${item.listingId})}">
-                        View Details →
-                    </a>
+                   <!-- Listing actions -->
+<div class="my-listing-actions">
 
-                    <br><br>
+    <!-- View listing details -->
+    <a class="view-link"
+       th:href="@{/listings/{id}(id=${item.listingId})}">
+        View Details →
+    </a>
 
-                    <!-- Edit listing -->
-                    <a class="view-link"
-                       th:href="@{/listings/{id}/edit(id=${item.listingId})}">
-                        Edit Listing
-                    </a>
+    <!-- Edit listing -->
+    <a class="view-link"
+       th:href="@{/listings/{id}/edit(id=${item.listingId})}">
+        Edit Listing
+    </a>
+
+</div>
 
                 </div>
 
