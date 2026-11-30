@@ -69,8 +69,10 @@ public class AccountController {
         List<Account> existingAccounts =
                 accountRepository.findByEmail(email);
 
-        if (!existingAccounts.isEmpty()) {
-            return "register";
+           email = email.strip();
+
+        if (accountRepository.existsByEmailIgnoreCase(email)) {
+        return "register";
         }
 
         Account account = new Account();
@@ -140,7 +142,10 @@ public class AccountController {
             return "login";
 
         } else {
-
+            if (account.isBanned()) {
+            model.addAttribute("error", "This account has been banned.");
+            return "login";
+            }
             request.getSession().setAttribute(
                     "session_account", account);
 

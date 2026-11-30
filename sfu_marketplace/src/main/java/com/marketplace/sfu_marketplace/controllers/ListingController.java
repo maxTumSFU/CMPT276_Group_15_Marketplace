@@ -609,19 +609,20 @@ public class ListingController {
 
         // Remove the listing ID from the owner's account
         // This prevents ghost listings
-        List<Account> accounts = accountRepository.findAll();
+       List<Account> accounts = accountRepository.findAll();
 
         for (Account a : accounts) {
             if (a.getListingIds().contains(id)) {
                 a.removeListingId(id);
-                accountRepository.save(a);
             }
+
+            a.getFavourites().removeIf(favourite -> favourite.getListingId() == id);
         }
 
-        // Delete all messages associated with this listing
-        messageRepository.deleteByListing_ListingId(id);
+        // Write the account and favourite changes before deleting the listing.
+        accountRepository.flush();
 
-        // Delete the listing
+        messageRepository.deleteByListing_ListingId(id);
         listingRepository.delete(listing);
 
         return "redirect:/listings";
