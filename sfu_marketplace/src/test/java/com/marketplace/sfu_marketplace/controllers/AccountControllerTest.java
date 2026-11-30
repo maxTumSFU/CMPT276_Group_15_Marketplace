@@ -44,7 +44,7 @@ public class AccountControllerTest {
         MockitoAnnotations.openMocks(this);
 
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new AccountController(accountRepository))
+                .standaloneSetup(new AccountController(accountRepository, null))
                 .setViewResolvers((viewName, locale) -> {
                     if (viewName.startsWith("redirect:")) {
                         return new RedirectView(
