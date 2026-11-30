@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -101,7 +100,7 @@
         <p>
             <strong>Seller:</strong>
 
-            <a th:href="@{/reviews/{id}(id=${listing.seller.accountId})}"
+            <a th:href="@{/sellers/{id}(id=${listing.seller.accountId})}"
             th:text="${listing.seller.username}">
             </a>
         </p>
