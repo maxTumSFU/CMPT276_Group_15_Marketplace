@@ -339,6 +339,14 @@ a:has(button) {
     text-decoration: underline;
 }
 
+/* Keep My Listings action links close together */
+.my-listing-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
 /* ========================================
    LISTING PHOTO GALLERY
 ======================================== */
@@ -1707,3 +1715,128 @@ form.status-form {
     border-radius: 8px;
     font-size: 13px;
 }
+
+/* Listing details action buttons */
+.listing-action-area {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+    width: 100%;
+    margin: 30px auto;
+}
+
+.listing-action-form {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.listing-action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 20px;
+    border-radius: 25px;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Save to Favourites */
+.favourite-button,
+.edit-button {
+    background-color: var(--red);
+    color: white;
+    border: 1px solid var(--red);
+}
+
+.favourite-button:hover,
+.edit-button:hover {
+    background-color: var(--red-dark);
+}
+
+/* Manage Your Listing */
+.listing-owner-section {
+    width: 100%;
+}
+
+.listing-owner-section h3 {
+    margin: 0 0 14px;
+    font-size: 18px;
+    font-weight: 500;
+}
+
+/* Edit and Delete side by side */
+.listing-owner-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.listing-owner-actions .listing-action-form {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Delete button */
+.delete-button {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid var(--red);
+}
+
+.delete-button:hover {
+    background-color: var(--red);
+    color: white;
+}
+/* Back to Listings centered underneath */
+.listing-back-action {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+.back-listings-button {
+    display: inline-block;
+    padding: 0;
+    background: transparent;
+    color: var(--red);
+    border: none;
+    border-radius: 0;
+    font-size: 15px;
+    font-weight: 400;
+    text-decoration: underline;
+}
+
+.back-listings-button:hover {
+    color: var(--red-dark);
+}
+
+/* Favourite status message */
+#favourite-message {
+    text-align: center;
+    margin: 8px 0 0;
+}
+
+/* Mobile layout */
+@media (max-width: 480px) {
+    .listing-owner-actions {
+        gap: 8px;
+    }
+
+    .listing-action-button {
+        padding: 10px;
+        font-size: 13px;
+    }
+}
+
