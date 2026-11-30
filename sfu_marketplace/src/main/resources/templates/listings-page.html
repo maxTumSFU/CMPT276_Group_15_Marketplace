@@ -17,6 +17,7 @@
             </a>
             <div class="auth-nav-links">
                 <a class="welcome-browse-link" th:href="@{/listings}" aria-current="page">Browse finds</a>
+                <a class="campus-panel-action" th:href="@{/listings/new}">Create listing</a>
                 <a th:href="@{/messages}">
                     Messages
                     <span class="unread-badge" th:if="${unreadCount > 0}" th:text="${unreadCount}"></span>
