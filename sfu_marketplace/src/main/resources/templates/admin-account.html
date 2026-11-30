@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Listings</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <nav th:replace="~{fragments/navigation :: navigation}"></nav>
+    <h1 th:text="${selectedAccount.username}">Username</h1>
+    <p th:text="${selectedAccount.email}">Email</p>
+    <p><a th:href="@{/admin}">Back to Admin Dashboard</a></p>
+    <p>
+    Status:
+    <strong th:text="${selectedAccount.banned ? 'Banned' : 'Active'}"></strong>
+    </p>
+
+    <form th:if="${!selectedAccount.banned and selectedAccount.role.name() == 'USER'}"
+      th:action="@{/admin/accounts/{id}/ban(id=${selectedAccount.accountId})}"
+      method="post"
+      onsubmit="return confirm('Ban this account?');">
+    <input type="hidden" name="banToken" th:value="${banToken}">
+    <button type="submit">Ban account</button>
+    </form>
+    
+    <h2>Posted Listings</h2>
+    <p th:if="${#lists.isEmpty(listings)}">
+        This account hasn’t posted any listings.
+    </p>
+
+    <table th:unless="${#lists.isEmpty(listings)}">
+        <thead>
+            <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="listing : ${listings}">
+                <td th:text="${listing.title}"></td>
+                <td th:text="${listing.status}"></td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>
