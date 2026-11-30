@@ -76,6 +76,11 @@
     <section class="listing_details">
 
         <p>
+    <strong>Status:</strong>
+    <span th:text="${listing.status}">AVAILABLE</span>
+</p>
+
+        <p>
             <strong>Category:</strong>
             <span th:text="${listing.category}"></span>
         </p>
@@ -148,7 +153,8 @@
 
     <!-- Show Message Seller to logged-in buyers who are not the seller -->
     <div th:if="${sessionAccount != null
-            and sessionAccount.accountId != listing.seller.accountId}">
+        and sessionAccount.accountId != listing.seller.accountId
+        and listing.status.name() == 'AVAILABLE'}">
 
         <a th:href="@{/messages/start/{id}(id=${listing.listingId})}"
            class="message-seller-link">
@@ -158,8 +164,8 @@
     </div>
 
     <!-- Ask users to log in before messaging -->
-    <div th:if="${sessionAccount == null}">
-
+    <div th:if="${sessionAccount == null
+        and listing.status.name() == 'AVAILABLE'}">
         <a th:href="@{/login}" class="message-seller-link">
             Log in to message seller
         </a>

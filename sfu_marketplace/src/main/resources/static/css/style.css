@@ -1688,3 +1688,22 @@ body > table td {
 .seller-tab-heading {
     margin-bottom: 25px;
 }
+
+/* My Listings status buttons */
+form.status-form {
+    width: auto;
+    max-width: none;
+    margin: 10px 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.status-form button {
+    width: auto;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+}
