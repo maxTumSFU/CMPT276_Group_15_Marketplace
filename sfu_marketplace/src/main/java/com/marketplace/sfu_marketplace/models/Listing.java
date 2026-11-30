@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 
 import java.io.Serializable;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +49,7 @@ public class Listing implements Serializable {
     private ListingStatus status = ListingStatus.AVAILABLE;
 
     // Store date of listing
-    private LocalDateTime dateCreated;
+    private Instant dateCreated;
 
     // Store the account of the student who created this listing
     @ManyToOne
@@ -76,7 +77,7 @@ private List<ListingPhoto> photos = new ArrayList<>();
     @PrePersist
     protected void onCreate() {
         if (dateCreated == null) {
-            dateCreated = LocalDateTime.now();
+            dateCreated = Instant.now();
         }
     }
 
@@ -136,11 +137,11 @@ private List<ListingPhoto> photos = new ArrayList<>();
         this.status = status;
     }
 
-    public LocalDateTime getDateCreated() {
+    public Instant getDateCreated() {
         return dateCreated;
     }
 
-    public void setDateCreated(LocalDateTime dateCreated) {
+    public void setDateCreated(Instant dateCreated) {
         this.dateCreated = dateCreated;
     }
 
