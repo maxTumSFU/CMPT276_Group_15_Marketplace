@@ -41,6 +41,10 @@ public class AccountController {
         this.accountRepository = accountRepository;
         this.listingRepository = listingRepository;
     }
+    @GetMapping("/")
+    public String redirectToRegister() {
+    return "redirect:/register";
+}
 
     // Register page
     @GetMapping("/register")

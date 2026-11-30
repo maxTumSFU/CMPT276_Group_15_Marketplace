@@ -1,38 +1,43 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Marketplace - Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in | SFU Marketplace</title>
+    <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
 </head>
-<body>
+<body class="auth-page">
+    <header th:replace="~{fragments/auth :: header}"></header>
 
-    <h1>Login to Marketplace</h1>
+    <main class="campus-panel sign-in-panel">
+        <div th:replace="~{fragments/auth :: photo}"></div>
 
-    <p th:if="${error}"
-   th:text="${error}"
-    </p>
+        <div class="campus-panel-content auth-content">
+            <img class="auth-logo" src="/images/sfu-logo.webp" th:src="@{/images/sfu-logo.webp}"
+                 alt="SFU" width="100" height="50">
+            <p class="auth-eyebrow">The student marketplace</p>
+            <h1>Buy & Sell<br>Unused Items.</h1>
+            <p class="auth-intro">Buy, sell, and pass on good things with your SFU community.</p>
 
-    <form action="/login" method="POST">
+            <form action="/login" th:action="@{/login}" method="post">
+                <p class="auth-error" role="alert" th:if="${error}" th:text="${error}"></p>
 
-        <div>
-            <label for="email">Email:</label>
-            <input type="email" id="email" name="email" required>
+                    <div class="auth-field">
+                        <label for="email">Your email</label>
+                        <input type="email" id="email" name="email" autocomplete="email" placeholder="you@sfu.ca" required>
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" autocomplete="current-password" required>
+                    </div>
+
+                <button type="submit">Sign in <span aria-hidden="true">→</span></button>
+            </form>
+
+            <p class="auth-switch">New here? <a href="/register" th:href="@{/register}">Create your account</a></p>
+            <p class="auth-switch"><a href="/listings" th:href="@{/listings}">Keep browsing the finds</a></p>
         </div>
-
-        <br>
-
-        <div>
-            <label for="password">Password:</label>
-            <input type="password" id="password" name="password" required>
-        </div>
-
-        <br>
-
-        <button type="submit">Login</button>
-
-    </form>
-
-    <a href="/register">Register here</a>
-
+    </main>
 </body>
 </html>

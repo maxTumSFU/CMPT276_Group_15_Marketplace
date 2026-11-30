@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+    <header class="auth-header" th:fragment="header">
+        <nav aria-label="Marketplace" class="auth-nav">
+            <a href="/" th:href="@{/}" class="auth-brand">
+                <img src="/images/sfu-logo.webp" th:src="@{/images/sfu-logo.webp}" alt="SFU" width="76" height="38">
+                marketplace
+            </a>
+            <div class="auth-nav-links">
+                <a href="/listings" th:href="@{/listings}">Browse finds</a>
+                <a href="/messages" th:href="@{/messages}">Messages</a>
+                <a href="/favourites" th:href="@{/favourites}">Saved</a>
+                <a href="/listings/new" th:href="@{/listings/new}" class="campus-panel-action">+ Sell an item</a>
+                <a href="/login" th:href="@{/login}" class="auth-nav-sign-in">Sign in</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="campus-panel-photo auth-photo" th:fragment="photo">
+
+        <p class="auth-photo-heading">Good finds.<br>Familiar faces.</p>
+        <p>From one student’s shelf to another.</p>
+    </div>
+</body>
+</html>

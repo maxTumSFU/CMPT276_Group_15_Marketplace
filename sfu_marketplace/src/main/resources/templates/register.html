@@ -1,48 +1,47 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Marketplace - Register</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create an account | SFU Marketplace</title>
+    <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
 </head>
-<body>
+<body class="auth-page">
+    <header th:replace="~{fragments/auth :: header}"></header>
 
-    <h1>Create an Account</h1>
+    <main class="campus-panel sign-in-panel">
+        <div th:replace="~{fragments/auth :: photo}"></div>
 
-    <form action="/register" method="POST">
+        <div class="campus-panel-content auth-content">
+            <img class="auth-logo" src="/images/sfu-logo.webp" th:src="@{/images/sfu-logo.webp}"
+                 alt="SFU" width="100" height="50">
+            <p class="auth-eyebrow">The student marketplace</p>
+            <h1>Buy & Sell Unused Items.</h1>
+            <p class="auth-intro">Join the SFU Marketplace to find and pass on good things.</p>
 
-        <div>
-            <label for="username">Username:</label>
-            <input type="text" id="username" name="username" required>
+            <form action="/register" th:action="@{/register}" method="post">
+
+                    <div class="auth-field">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" autocomplete="username" placeholder="Your name" required>
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="email">Your email</label>
+                        <input type="email" id="email" name="email" autocomplete="email" placeholder="you@sfu.ca" required>
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="password">Create a password</label>
+                        <input type="password" id="password" name="password" autocomplete="new-password" required>
+                    </div>
+
+                <button type="submit">Create your account <span aria-hidden="true">→</span></button>
+            </form>
+
+            <p class="auth-switch">Already have an account? <a href="/login" th:href="@{/login}">Sign in</a></p>
+            <p class="auth-switch"><a href="/listings" th:href="@{/listings}">Keep browsing the finds</a></p>
         </div>
-
-        <br>
-
-        <div>
-            <label for="email">Email:</label>
-            <input type="email" id="email" name="email" required>
-        </div>
-
-        <br>
-
-        <div>
-            <label for="password">Password:</label>
-            <input type="password" id="password" name="password" required>
-        </div>
-
-        <br>
-
-        <button type="submit">Register</button>
-
-    </form>
-
-    <div class="link">
-        <p>
-            Already have an account?
-            <a href="/login">Login here</a>
-        </p>
-    </div>
-
-
+    </main>
 </body>
 </html>

@@ -10,7 +10,7 @@
 <body>
 
     <div class="account-container">
-        <h1>Welcome to Marketplace!</h1>
+        <h1 th:text="|Hi ${account.username}!|">Hi!</h1>
 
         <h2>Account Information</h2>
 
@@ -34,56 +34,26 @@
             <span th:text="${account.role}"></span>
         </p>
 
-        <br>
     </div>
 
-    <!-- Messages -->
-    <div class="link">
-        <a th:href="@{/messages}">
+    <nav class="account-actions" aria-label="Account actions">
+        <a class="browse-listings-button" th:href="@{/messages}">
             Messages
             <span class="unread-badge"
                   th:if="${unreadCount > 0}"
                   th:text="${unreadCount}">
             </span>
         </a>
-    </div>
+        <a class="browse-listings-button" th:href="@{/listings}">Back to listings</a>
+        <a class="browse-listings-button" th:href="@{/favourites}">View My Favorites</a>
+        <a class="browse-listings-button" th:href="@{/my-listings}">View My Listings</a>
+        <a class="browse-listings-button" th:href="@{/admin}"
+           th:if="${account.role.name() == 'ADMIN'}">View All Accounts</a>
 
-    <!-- Back to marketplace listings -->
-    <div class="link">
-        <a th:href="@{/listings}">
-            Back to listings
-        </a>
-    </div>
-
-    <!-- Admin-only link to all accounts -->
-    <div class="link" th:if="${account.role.name() == 'ADMIN'}">
-        <p>
-            <a th:href="@{/admin}">View All Accounts</a>
-        </p>
-    </div>
-
-    <!-- View My Favorites -->
-    <div class="link">
-        <p>
-            <a class="browse-listings-button" th:href="@{/favourites}">
-                View My Favorites
-            </a>
-        </p>
-    </div>
-
-    <!-- View My Listings -->
-    <div class="link">
-        <p>
-            <a class="browse-listings-button" th:href="@{/my-listings}">
-                View My Listings
-            </a>
-        </p>
-    </div>
-
-    <!-- Log out -->
-    <form action="/logout" method="POST">
-        <button type="submit">Logout</button>
-    </form>
+        <form action="/logout" method="POST">
+            <button class="browse-listings-button" type="submit">Logout</button>
+        </form>
+    </nav>
 
 </body>
 </html>
