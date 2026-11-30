@@ -15,20 +15,25 @@ import com.marketplace.sfu_marketplace.models.Categories;
 import org.springframework.web.bind.annotation.RequestParam;
 import java.util.Set;
 import java.util.stream.Collectors;
+import com.marketplace.sfu_marketplace.models.Review;
+import com.marketplace.sfu_marketplace.repositories.ReviewRepository;
 
 @Controller 
 public class ListingBrowseController {
     
     private final ListingRepository listingRepo;
     private final AccountRepository accountRepo;
+    private final ReviewRepository reviewRepo;
 
     public ListingBrowseController(
         ListingRepository listingRepo,
-        AccountRepository accountRepo) {
+        AccountRepository accountRepo,
+        ReviewRepository reviewRepo) {
 
-        this.listingRepo = listingRepo;
-        this.accountRepo = accountRepo;
-    }
+    this.listingRepo = listingRepo;
+    this.accountRepo = accountRepo;
+    this.reviewRepo = reviewRepo;
+}
 
     
     // Shows available listings, optionally filtered by category
@@ -101,6 +106,15 @@ Set<Integer> favouriteIds = Set.of();
             return "redirect:/listings";
         }
 
+        // Get the seller's reviews
+        List<Review> sellerReviews = reviewRepo.findBySeller(listing.getSeller());
+
+        // Calculate the seller's average rating
+        double averageRating = sellerReviews.stream()
+                .mapToInt(Review::getRating)
+                .average()
+                .orElse(0.0);
+
         boolean isFavourite = false;
 
         Account sessionAccount =
@@ -132,8 +146,9 @@ Set<Integer> favouriteIds = Set.of();
         model.addAttribute("isFavourite", isFavourite);
         model.addAttribute("listing", listing);
         model.addAttribute("sessionAccount", sessionAccount);
+        model.addAttribute("sellerReviews", sellerReviews);
+        model.addAttribute("averageRating", averageRating); 
 
         return "listing-detail";
     }
-
 }
