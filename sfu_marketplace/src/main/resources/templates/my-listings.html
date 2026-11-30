@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Listings - SFU Marketplace</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+    <h1>My Listings</h1>
+
+    <div class="listing_page_button_container">
+        <a th:href="@{/account}">
+            <button type="button" class="small-button">
+                My Account
+            </button>
+        </a>
+
+        <a th:href="@{/listings}">
+            <button type="button" class="small-button">
+                Back to Marketplace
+            </button>
+        </a>
+    </div>
+
+    <!-- Display the user's listings -->
+    <section th:if="${!#lists.isEmpty(listings)}">
+
+        <h2 class="results-count"
+            th:text="'My Listings (' + ${listings.size()} + ')'">
+            My Listings
+        </h2>
+
+        <div class="listing-grid">
+
+            <div class="listing-card"
+                 th:each="item : ${listings}">
+
+                <!-- Listing photo -->
+                <div class="listing-card-image"
+                     th:if="${item.photos != null and !#lists.isEmpty(item.photos)}">
+
+                    <img th:src="${item.photos[0].imagePath}"
+                         th:alt="${item.title}"
+                         class="listing-image">
+
+                </div>
+
+                <!-- No photo placeholder -->
+                <div class="listing-card-image no-image"
+                     th:if="${item.photos == null or #lists.isEmpty(item.photos)}">
+
+                    <p>No photo available</p>
+
+                </div>
+
+                <div class="card-content">
+
+                    <!-- Listing title -->
+                    <h2 class="listing-title"
+                        th:text="${item.title}">
+                        Listing title
+                    </h2>
+
+                    <!-- Listing price -->
+                    <h3 class="price"
+                        th:text="|$${#numbers.formatDecimal(item.price, 1, 'COMMA', 2, 'POINT')}|">
+                        $25.00
+                    </h3>
+
+                    <!-- Category -->
+                    <p class="card-category"
+                       th:text="${item.category.displayName}">
+                        Category
+                    </p>
+
+                    <!-- Listing status -->
+                    <p>
+                        <strong>Status:</strong>
+                        <span th:text="${item.status}">
+                            AVAILABLE
+                        </span>
+                    </p>
+
+                    <!-- View listing details -->
+                    <a class="view-link"
+                       th:href="@{/listings/{id}(id=${item.listingId})}">
+                        View Details →
+                    </a>
+
+                    <br><br>
+
+                    <!-- Edit listing -->
+                    <a class="view-link"
+                       th:href="@{/listings/{id}/edit(id=${item.listingId})}">
+                        Edit Listing
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- Empty state -->
+    <section th:if="${#lists.isEmpty(listings)}"
+             class="empty-state">
+
+        <h2>You haven't posted any listings yet.</h2>
+
+        <p>Create a listing to start selling on SFU Marketplace!</p>
+
+        <a th:href="@{/listings/new}">
+            Create New Listing
+        </a>
+
+    </section>
+
+</body>
+</html>

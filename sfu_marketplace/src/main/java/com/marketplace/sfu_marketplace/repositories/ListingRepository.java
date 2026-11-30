@@ -26,4 +26,6 @@ public interface ListingRepository extends JpaRepository<Listing, Integer> {
 
 List<Listing> findByStatusAndTitleContainingIgnoreCaseAndCategoryIn(
         ListingStatus status, String keyword, List<Categories> categories);
+
+        List<Listing> findByListingIdIn(List<Integer> listingIds);
 }

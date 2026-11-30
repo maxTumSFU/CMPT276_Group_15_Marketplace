@@ -1,7 +1,9 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Marketplace - My Account</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
@@ -35,37 +37,50 @@
         <br>
     </div>
 
+    <!-- Messages -->
     <div class="link">
         <a th:href="@{/messages}">
             Messages
             <span class="unread-badge"
-                th:if="${unreadCount > 0}"
-                th:text="${unreadCount}">
+                  th:if="${unreadCount > 0}"
+                  th:text="${unreadCount}">
             </span>
         </a>
     </div>
 
+    <!-- Back to marketplace listings -->
     <div class="link">
         <a th:href="@{/listings}">
             Back to listings
         </a>
     </div>
 
-    <!-- admin-only link to all accounts -->
+    <!-- Admin-only link to all accounts -->
     <div class="link" th:if="${account.role.name() == 'ADMIN'}">
         <p>
             <a th:href="@{/admin}">View All Accounts</a>
         </p>
     </div>
-    <div class="link">
-    <p>
-        <a class="browse-listings-button" th:href="@{/favourites}">
-            View My Favorites
-        </a>
-    </p>
-</div>
 
-    <!-- log out method -->
+    <!-- View My Favorites -->
+    <div class="link">
+        <p>
+            <a class="browse-listings-button" th:href="@{/favourites}">
+                View My Favorites
+            </a>
+        </p>
+    </div>
+
+    <!-- View My Listings -->
+    <div class="link">
+        <p>
+            <a class="browse-listings-button" th:href="@{/my-listings}">
+                View My Listings
+            </a>
+        </p>
+    </div>
+
+    <!-- Log out -->
     <form action="/logout" method="POST">
         <button type="submit">Logout</button>
     </form>
