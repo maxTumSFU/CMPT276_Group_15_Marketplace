@@ -3,6 +3,7 @@ package com.marketplace.sfu_marketplace.controllers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -227,7 +228,7 @@ public class AccountControllerTest {
 
         mockMvc.perform(post("/register")
                 .param("username", "Alice")
-                .param("email", "alice@example.com")
+                .param("email", "alice@sfu.ca")
                 .param("password", "secret"))
 
                 .andExpect(status().is3xxRedirection())
@@ -240,7 +241,7 @@ public class AccountControllerTest {
         Account savedAccount = accountCaptor.getValue();
 
         assertEquals("Alice", savedAccount.getUsername());
-        assertEquals("alice@example.com", savedAccount.getEmail());
+        assertEquals("alice@sfu.ca", savedAccount.getEmail());
 
         assertNotEquals("secret",savedAccount.getPassword());
 
@@ -256,7 +257,7 @@ public class AccountControllerTest {
         Account account = new Account(
                 1,
                 "Alice",
-                "alice@example.com",
+                "alice@sfu.ca",
                 "hashedPassword",
                 AccountRole.USER
         );
@@ -272,4 +273,16 @@ public class AccountControllerTest {
     }
 
 
+    @Test
+        void testRegisterRejectsNonSfuEmail() throws Exception {
+
+        mockMvc.perform(post("/register")
+                .param("username", "testuser")
+                .param("email", "test@gmail.com")
+                .param("password", "password123"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("register"));
+
+        verify(accountRepository, never()).save(any(Account.class));
+        }
 }
