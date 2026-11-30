@@ -7,201 +7,177 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <title>SFU Marketplace</title>
 </head>
-<body>
-
-    <h1>SFU Marketplace</h1>
-
-   <div class="listing-search">
-    <label for="listing-search">Search listings</label>
-    <input id="listing-search"
-           type="search"
-           name="q"
-           placeholder="Eg: bike"
-           th:value="${q}"
-           form="listing-filters">
-    <button type="submit" form="listing-filters">Search</button>
-</div>
-
-    <!-- Navigation buttons -->
-    <div class="listing_page_button_container">
-
-        <!-- Buttons shown when the user is logged out -->
-        <div th:if="${session.session_account == null}">
-
-            <a th:href="@{/login}">
-                <button type="button" class="small-button">
-                    Login
-                </button>
+<body class="welcome-page">
+    <header class="auth-header">
+        
+        <nav class="auth-nav" aria-label="Marketplace">
+            <a th:href="@{/}" class="auth-brand" aria-label="SFU Marketplace home">
+                <img th:src="@{/images/sfu-logo.webp}" alt="" width="66" height="33">
+                marketplace
             </a>
-
-            <a th:href="@{/register}">
-                <button type="button" class="small-button">
-                    Register
-                </button>
-            </a>
-
-        </div>
-
-        <!-- Buttons shown when the user is logged in -->
-        <div th:if="${session.session_account != null}">
-
-            <!-- Account page -->
-            <a th:href="@{/account}">
-                <button type="button" class="small-button">
-                    Account
-                </button>
-            </a>
-
-            <!-- Messages inbox with unread notification count -->
-            <a th:href="@{/messages}">
-                <button type="button" class="small-button">
+            <div class="auth-nav-links">
+                <a class="welcome-browse-link" th:href="@{/listings}" aria-current="page">Browse finds</a>
+                <a class="campus-panel-action" th:href="@{/listings/new}">Create listing</a>
+                <a th:href="@{/messages}">
                     Messages
-                    <span class="unread-badge"
-                          th:if="${unreadCount > 0}"
-                          th:text="${unreadCount}">
-                    </span>
-                </button>
-            </a>
-
-            <!-- Log out button -->
-            <form th:action="@{/logout}"
-                  method="post"
-                  style="display: inline;">
-
-                <button type="submit" class="small-button">
-                    Logout
-                </button>
-
-            </form>
-
-        </div>
-
-        <!-- Create Listing button is always visible -->
-        <a th:href="@{/listings/new}">
-            <button type="button" class="small-button">
-                + Create New Listing
-            </button>
-        </a>
-
-    </div>
-    
-        <!-- Filter listings by category -->
-<!-- Filter listings by category -->
-<form id="listing-filters"
-      th:action="@{/listings}"
-      method="get"
-      class="category-filters">
-    <details class="category-dropdown">
-        <summary>
-            Categories
-            <span th:if="${!#lists.isEmpty(selectedCategories)}"
-                  th:text="|(${selectedCategories.size()} selected)|">
-            </span>
-        </summary>
-
-        <div class="category-dropdown-menu">
-            <label th:each="cat : ${categories}"
-                   class="category-option">
-                <input type="checkbox"
-                       name="categories"
-                       th:value="${cat.name()}"
-                       th:checked="${#lists.contains(selectedCategories, cat)}">
-                <span th:text="${cat.displayName}">Category</span>
-            </label>
-
-            <button type="submit">Apply filters</button>
-            <a th:href="@{/listings}">Clear filters</a>
-        </div>
-    </details>
-</form>
-
-    <!-- Display available listings -->
-    <section th:if="${!#lists.isEmpty(listings)}">
-
-        <h2 class="results-count"
-            th:text="'Listings (' + ${listings.size()} + ')'">
-            Listings (0)
-        </h2>
-
-        <div class="listing-grid">
-
-            <div class="listing-card"
-                 th:each="item : ${listings}">
-
-                <!-- Display the first uploaded photo -->
-                <div class="listing-card-image"
-                     th:if="${!#lists.isEmpty(item.photos)}">
-
-                    <img th:src="${item.photos[0].imagePath}"
-     th:alt="${item.title}"
-     class="listing-image">
-
-                </div>
-
-                <!-- Display a placeholder if no photo was uploaded -->
-                <div class="listing-card-image no-image"
-                     th:if="${#lists.isEmpty(item.photos)}">
-
-                    <p>No photo available</p>
-
-                </div>
-
-                <div class="card-content">
-
-                    <h2 class="listing-title"
-                        th:text="${item.title}">
-                        Listing title
-                    </h2>
-
-                    <h3 class="price"
-                        th:text="|$${#numbers.formatDecimal(item.price, 1, 'COMMA', 2, 'POINT')}|">
-                        $25.00
-                    </h3>
-
-                   <p class="card-category" th:text="${item.category.displayName}">
-                        Category
-                    </p>
-                    
-                    <form class="card-favourite-form"
-                    th:if="${session.session_account != null}"
-                    th:with="saved=${favouriteIds.contains(item.listingId)}"
-                    th:action="@{/favourites/{id}/state(id=${item.listingId})}"
-                    method="post">
-                    <button type="submit"
-                            class="card-favourite-button"
-                            th:attr="aria-pressed=${saved},aria-label=|Favourite ${item.title}|"
-                            th:text="${saved ? '♥' : '♡'}">
-                        ♡
-                    </button>
-                    <p class="card-favourite-status" role="status"></p>
+                    <span class="unread-badge" th:if="${unreadCount > 0}" th:text="${unreadCount}"></span>
+                </a>
+                <a th:href="@{/favourites}">Saved</a>
+                <a th:if="${session.session_account == null}" th:href="@{/login}">Sign in</a>
+                <a th:if="${session.session_account == null}" th:href="@{/register}">Register</a>
+                <a th:if="${session.session_account != null}" th:href="@{/account}">Account</a>
+                <form class="browse-sign-out" th:if="${session.session_account != null}"
+                      th:action="@{/logout}" method="post">
+                    <button type="submit">Sign out</button>
                 </form>
+            </div>
+        </nav>
+    </header>
 
-                    <a class="view-link"
-                       th:href="@{/listings/{id}(id=${item.listingId})}">
-                        View Details →
-                    </a>
+    <main class="browse-content">
+        <section class="campus-panel welcome-panel" aria-labelledby="welcome-title">
+            <div class="campus-panel-content">
+                <p class="auth-eyebrow">By students, for students</p>
+                <h1 id="welcome-title">Find Your Next<br><em>Favourites.</em></h1>
+                <p class="welcome-intro">Buy, sell, and discover affordable finds within your SFU community.</p>
+                <nav aria-label="Listing actions">
+                    <a class="campus-panel-action" href="#listing-search">Explore the finds <span aria-hidden="true">→</span></a>
+                    <a th:href="@{/listings/new}">Or, pass something on <span aria-hidden="true">↗</span></a>
+                </nav>
+            </div>
+            <div class="campus-panel-photo">
+                
+            </div>
+        </section>
+
+        <div class="listing-search">
+            <label for="listing-search">Search listings</label>
+            <input id="listing-search"
+                   type="search"
+                   name="q"
+                   placeholder="Eg: bike"
+                   th:value="${q}"
+                   form="listing-filters">
+            <button type="submit" form="listing-filters">Search</button>
+        </div>
+
+        <form id="listing-filters"
+              th:action="@{/listings}"
+              method="get"
+              class="category-filters">
+            <details class="category-dropdown">
+                <summary>
+                    Categories
+                    <span th:if="${!#lists.isEmpty(selectedCategories)}"
+                          th:text="|(${selectedCategories.size()} selected)|">
+                    </span>
+                </summary>
+
+                <div class="category-dropdown-menu">
+                    <label th:each="cat : ${categories}"
+                           class="category-option">
+                        <input type="checkbox"
+                               name="categories"
+                               th:value="${cat.name()}"
+                               th:checked="${#lists.contains(selectedCategories, cat)}">
+                        <span th:text="${cat.displayName}">Category</span>
+                    </label>
+
+                    <button type="submit">Apply filters</button>
+                    <a th:href="@{/listings}">Clear filters</a>
+                </div>
+            </details>
+        </form>
+
+        <!-- Display available listings -->
+        <section th:if="${!#lists.isEmpty(listings)}">
+
+            <h2 class="results-count"
+                th:text="'Listings (' + ${listings.size()} + ')'">
+                Listings (0)
+            </h2>
+
+            <div class="listing-grid">
+
+                <div class="listing-card"
+                     th:each="item : ${listings}">
+
+                    <!-- Display the first uploaded photo -->
+                    <div class="listing-card-image"
+                         th:if="${!#lists.isEmpty(item.photos)}">
+
+                        <img th:src="${item.photos[0].imagePath}"
+         th:alt="${item.title}"
+         class="listing-image">
+
+                    </div>
+
+                    <!-- Display a placeholder if no photo was uploaded -->
+                    <div class="listing-card-image no-image"
+                         th:if="${#lists.isEmpty(item.photos)}">
+
+                        <p>No photo available</p>
+
+                    </div>
+
+                    <div class="card-content">
+
+                        <h2 class="listing-title"
+                            th:text="${item.title}">
+                            Listing title
+                        </h2>
+
+                        <h3 class="price"
+                            th:text="|$${#numbers.formatDecimal(item.price, 1, 'COMMA', 2, 'POINT')}|">
+                            $25.00
+                        </h3>
+
+                       <p class="card-category" th:text="${item.category.displayName}">
+                            Category
+                        </p>
+                    
+                        <form class="card-favourite-form"
+                        th:if="${session.session_account != null}"
+                        th:with="saved=${favouriteIds.contains(item.listingId)}"
+                        th:action="@{/favourites/{id}/state(id=${item.listingId})}"
+                        method="post">
+                        <button type="submit"
+                                class="card-favourite-button"
+                                th:attr="aria-pressed=${saved},aria-label=|Favourite ${item.title}|"
+                                th:text="${saved ? '♥' : '♡'}">
+                            ♡
+                        </button>
+                        <p class="card-favourite-status" role="status"></p>
+                    </form>
+
+                        <a class="view-link"
+                           th:href="@{/listings/{id}(id=${item.listingId})}">
+                            View Details →
+                        </a>
+
+                    </div>
 
                 </div>
 
             </div>
 
-        </div>
+        </section>
 
-    </section>
+        <!-- Display message when there are no listings -->
+        <section th:if="${#lists.isEmpty(listings)}"
+                 class="empty-state">
 
-    <!-- Display message when there are no listings -->
-    <section th:if="${#lists.isEmpty(listings)}"
-             class="empty-state">
+            <h2>No listings yet</h2>
 
-        <h2>No listings yet</h2>
+            <p>
+                There are no items listed right now.
+                Check back later for new finds!
+            </p>
 
-        <p>
-            There are no items listed right now.
-            Check back later for new finds!
-        </p>
+        </section>
+    </main>
 
-    </section>
-    <script>
+<script>
     for (const form of document.querySelectorAll(".card-favourite-form")) {
         const button = form.querySelector("button");
         const status = form.querySelector(".card-favourite-status");
