@@ -1,0 +1,7 @@
+<nav xmlns:th="http://www.thymeleaf.org"
+     th:fragment="navigation"
+     aria-label="Main navigation">
+    <a th:href="@{/listings}">Listings</a>
+    <a th:if="${session.session_account != null}"
+       th:href="@{/account}">My account</a>
+</nav>

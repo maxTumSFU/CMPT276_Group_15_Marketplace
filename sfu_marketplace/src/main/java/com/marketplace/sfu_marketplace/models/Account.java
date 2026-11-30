@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
 
+
 @Entity
 @Table(name = "accounts")
 public class Account implements Serializable {
@@ -118,5 +119,16 @@ public class Account implements Serializable {
         public void removeFavourite(Listing listing) {
             favourites.remove(listing);
         }
+
+        @Column(nullable = false)
+        private boolean banned = false;
+
+        public boolean isBanned() {
+            return banned;
+        }
+
+        public void setBanned(boolean banned) {
+            this.banned = banned;
+}
 
 }

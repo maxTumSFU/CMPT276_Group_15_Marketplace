@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.marketplace.sfu_marketplace.models.Account;
 import com.marketplace.sfu_marketplace.models.AccountRole;
 import com.marketplace.sfu_marketplace.repositories.AccountRepository;
+import com.marketplace.sfu_marketplace.repositories.ListingRepository;
 
 public class AdminControllerTest {
     
@@ -31,13 +32,14 @@ public class AdminControllerTest {
 
     @Mock
     private AccountRepository accountRepository;
-
+        @Mock
+        private ListingRepository listingRepository;
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
 
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new AdminController(accountRepository))
+                .standaloneSetup(new AdminController(accountRepository, listingRepository))
                 .setViewResolvers((viewName, locale) -> {
                     if (viewName.startsWith("redirect:")) {
                         return new RedirectView(
