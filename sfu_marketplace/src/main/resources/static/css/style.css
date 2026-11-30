@@ -1640,3 +1640,51 @@ body > table td {
         grid-template-columns: 1fr;
     }
 }
+
+/* ========================================
+   SELLER PAGE
+======================================== */
+
+.seller-page {
+    width: 90%;
+    max-width: 1200px;
+    margin: 40px auto;
+}
+
+.seller-heading {
+    margin-bottom: 25px;
+}
+
+.seller-heading h1 {
+    margin-bottom: 10px;
+}
+
+/* Seller Listings / Reviews tabs */
+.seller-tabs {
+    display: flex;
+    gap: 30px;
+    border-bottom: 1px solid #ddd;
+    margin-bottom: 30px;
+}
+
+.seller-tabs a {
+    display: inline-block;
+    padding: 12px 4px;
+    text-decoration: none;
+    color: #666;
+    border-bottom: 3px solid transparent;
+    font-weight: 600;
+}
+
+.seller-tabs a:hover {
+    color: #333;
+}
+
+.seller-tabs a.active {
+    color: #333;
+    border-bottom-color: #333;
+}
+
+.seller-tab-heading {
+    margin-bottom: 25px;
+}

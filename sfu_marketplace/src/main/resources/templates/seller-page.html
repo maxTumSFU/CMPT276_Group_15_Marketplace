@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title th:text="|${seller.username}'s Listings and Reviews|">
+        Seller Page
+    </title>
+
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+
+    <main class="seller-page">
+
+        <!-- Seller heading -->
+        <section class="seller-heading">
+            <h1 th:text="${seller.username}">
+                Seller Username
+            </h1>
+        </section>
+
+        <!-- Switch between listings and reviews -->
+        <nav class="seller-tabs" aria-label="Seller information">
+
+            <a th:href="@{/sellers/{id}(id=${seller.accountId}, tab='listings')}"
+               th:classappend="${activeTab == 'listings'} ? ' active'"
+               th:attr="aria-current=${activeTab == 'listings'} ? 'page' : null">
+                Listings
+            </a>
+
+            <a th:href="@{/sellers/{id}(id=${seller.accountId}, tab='reviews')}"
+               th:classappend="${activeTab == 'reviews'} ? ' active'"
+               th:attr="aria-current=${activeTab == 'reviews'} ? 'page' : null">
+                Reviews
+            </a>
+
+        </nav>
+
+
+        <!-- ===================================== -->
+        <!-- LISTINGS TAB -->
+        <!-- ===================================== -->
+
+        <section th:if="${activeTab == 'listings'}">
+
+            <h2 class="seller-tab-heading">Available Listings</h2>
+
+            <!-- No available listings -->
+            <div th:if="${#lists.isEmpty(listings)}"
+                 class="empty-state">
+
+                <h3>No available listings</h3>
+
+                <p>This seller currently has no available listings.</p>
+
+            </div>
+
+            <!-- Display seller's listings -->
+            <div class="listing-grid"
+                 th:unless="${#lists.isEmpty(listings)}">
+
+                <div class="listing-card"
+                     th:each="item : ${listings}">
+
+                    <!-- Listing photo -->
+                    <div class="listing-card-image"
+                         th:if="${!#lists.isEmpty(item.photos)}">
+
+                        <img th:src="${item.photos[0].imagePath}"
+                             th:alt="${item.title}"
+                             class="listing-image">
+
+                    </div>
+
+                    <!-- No photo placeholder -->
+                    <div class="listing-card-image no-image"
+                         th:if="${#lists.isEmpty(item.photos)}">
+
+                        <p>No photo available</p>
+
+                    </div>
+
+                    <div class="card-content">
+
+                        <h2 class="listing-title"
+                            th:text="${item.title}">
+                            Listing title
+                        </h2>
+
+                        <h3 class="price"
+                            th:text="|$${#numbers.formatDecimal(item.price, 1, 'COMMA', 2, 'POINT')}|">
+                            $25.00
+                        </h3>
+
+                        <p class="card-category"
+                           th:text="${item.category.displayName}">
+                            Category
+                        </p>
+
+                        <a class="view-link"
+                           th:href="@{/listings/{id}(id=${item.listingId})}">
+                            View Details →
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ===================================== -->
+        <!-- REVIEWS TAB -->
+        <!-- ===================================== -->
+
+        <section th:if="${activeTab == 'reviews'}">
+
+            <h2 class="seller-tab-heading">
+                Reviews for <span th:text="${seller.username}">Seller</span>
+            </h2>
+
+            <!-- Average rating -->
+            <section class="listing_details"
+                     th:if="${!#lists.isEmpty(reviews)}">
+
+                <div class="price-box">
+
+                    <h2>Average Rating</h2>
+
+                    <h2 th:text="${#numbers.formatDecimal(averageRating, 1, 2)} + '/5'">
+                        0.00/5
+                    </h2>
+
+                    <p th:text="'Based on ' + ${reviews.size()} + ' review(s)'">
+                        Based on 0 reviews
+                    </p>
+
+                </div>
+
+            </section>
+
+            <!-- Existing reviews -->
+            <section class="listing_details">
+
+                <h2>Customer Reviews</h2>
+
+                <!-- No reviews -->
+                <div th:if="${#lists.isEmpty(reviews)}">
+
+                    <p>This seller has no reviews yet.</p>
+
+                </div>
+
+                <!-- Display each review -->
+                <div th:each="item : ${reviews}">
+
+                    <hr>
+
+                    <h3 th:text="${item.rater.username}">
+                        Reviewer
+                    </h3>
+
+                    <p>
+                        <strong>Rating:</strong>
+
+                        <span th:text="${item.rating} + '/5'">
+                            5/5
+                        </span>
+                    </p>
+
+                    <p th:if="${item.comment != null and !#strings.isEmpty(item.comment)}"
+                       th:text="${item.comment}">
+                        Review comment
+                    </p>
+
+                    <p th:if="${item.comment == null or #strings.isEmpty(item.comment)}">
+                        No comment provided.
+                    </p>
+
+                    <p>
+                        <small
+                            th:text="${item.dateCreated != null
+                            ? #temporals.format(item.dateCreated, 'MMM dd, yyyy')
+                            : 'Date unavailable'}">
+                        </small>
+                    </p>
+
+                    <hr>
+
+                </div>
+
+            </section>
+
+
+            <!-- Leave a review -->
+            <section th:if="${account != null
+                and account.accountId != seller.accountId
+                and !alreadyReviewed}">
+
+                <h2>Leave a Review</h2>
+
+                <form th:action="@{/sellers/{id}/reviews(id=${seller.accountId})}"
+                      th:object="${review}"
+                      method="post">
+
+                    <label for="rating">
+                        Rating:
+                    </label>
+
+                    <select id="rating"
+                            th:field="*{rating}"
+                            required>
+
+                        <option value="1">1 Star</option>
+                        <option value="2">2 Stars</option>
+                        <option value="3">3 Stars</option>
+                        <option value="4">4 Stars</option>
+                        <option value="5">5 Stars</option>
+
+                    </select>
+
+                    <p th:if="${#fields.hasErrors('rating')}"
+                       th:errors="*{rating}">
+                    </p>
+
+
+                    <label for="comment">
+                        Comment:
+                    </label>
+
+                    <textarea id="comment"
+                              th:field="*{comment}"
+                              maxlength="1000"
+                              placeholder="Write your review here...">
+                    </textarea>
+
+                    <p th:if="${#fields.hasErrors('comment')}"
+                       th:errors="*{comment}">
+                    </p>
+
+
+                    <button type="submit">
+                        Submit Review
+                    </button>
+
+                </form>
+
+            </section>
+
+
+            <!-- Already reviewed -->
+            <section th:if="${alreadyReviewed}"
+                     class="listing_details">
+
+                <p>You have already reviewed this seller.</p>
+
+            </section>
+
+
+            <!-- Viewing own reviews -->
+            <section th:if="${account != null
+                and account.accountId == seller.accountId}"
+                class="listing_details">
+
+                <p>You cannot review your own account.</p>
+
+            </section>
+
+
+            <!-- Not logged in -->
+            <section th:if="${account == null}"
+                     class="listing_details">
+
+                <p>
+                    <a th:href="@{/login}">Login</a>
+                    to leave a review.
+                </p>
+
+            </section>
+
+        </section>
+
+
+        <!-- Back to marketplace -->
+        <div class="link">
+            <p>
+                <a th:href="@{/listings}">
+                    ← Back to Listings
+                </a>
+            </p>
+        </div>
+
+    </main>
+
+</body>
+</html>
