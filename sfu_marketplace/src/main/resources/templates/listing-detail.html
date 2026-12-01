@@ -102,12 +102,21 @@
                 : 'Not available'}"></span>
         </p>
 
+        <!-- Seller information and rating -->
         <p>
             <strong>Seller:</strong>
 
             <a th:href="@{/sellers/{id}(id=${listing.seller.accountId})}"
-               th:text="${listing.seller.username}">
+            th:text="${listing.seller.username}">
             </a>
+
+            <span th:if="${!#lists.isEmpty(sellerReviews)}">
+                <span style="color: #E5A000;">★</span>
+
+                <strong th:text="${#numbers.formatDecimal(averageRating, 1, 2)}">
+                    4.50
+                </strong>
+            </span>
         </p>
 
     </section>
