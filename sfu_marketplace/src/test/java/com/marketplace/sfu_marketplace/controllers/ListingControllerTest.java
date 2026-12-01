@@ -9,12 +9,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.mockito.ArgumentMatchers.any;
 
 import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -22,12 +25,14 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.mock.web.MockMultipartFile;
 
 import com.cloudinary.Cloudinary;
 
 import com.marketplace.sfu_marketplace.models.Account;
 import com.marketplace.sfu_marketplace.models.AccountRole;
 import com.marketplace.sfu_marketplace.models.Listing;
+import com.marketplace.sfu_marketplace.models.ListingPhoto;
 
 import com.marketplace.sfu_marketplace.repositories.AccountRepository;
 import com.marketplace.sfu_marketplace.repositories.ListingRepository;
@@ -544,4 +549,399 @@ void testRegularUserCannotEditAnotherUsersListing() throws Exception {
     assertEquals("Original Title", listing.getTitle());
     verify(listingRepository, never()).save(listing);
 }
+
+@Test
+void testOwnerCannotUploadUnsupportedPhotoType() throws Exception {
+
+    int listingId = 110;
+
+    Account owner = new Account(
+            2,
+            "Alice",
+            "alice@example.com",
+            "hashedPassword",
+            AccountRole.USER
+    );
+
+    owner.addListingId(listingId);
+
+    Listing listing = new Listing();
+    listing.setListingId(listingId);
+    listing.setSeller(owner);
+
+    when(accountRepository.findById(2))
+            .thenReturn(Optional.of(owner));
+
+    when(listingRepository.findById(listingId))
+            .thenReturn(Optional.of(listing));
+
+    when(listingPhotoRepository.findByListingOrderByPhotoIdAsc(listing))
+            .thenReturn(List.of());
+
+    when(googleMapsService.geocodeAddress("Burnaby, BC"))
+            .thenReturn(new double[]{49.28, -122.91});
+
+    MockMultipartFile photo = new MockMultipartFile(
+            "uploadedPhotos",
+            "document.txt",
+            "text/plain",
+            "not an image".getBytes()
+    );
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute("session_account", owner);
+
+    mockMvc.perform(multipart("/listings/{id}/edit", listingId)
+            .file(photo)
+            .session(session)
+            .param("title", "Test Listing")
+            .param("description", "Test Description")
+            .param("price", "25")
+            .param("condition", "USED")
+            .param("location", "Burnaby, BC")
+            .param("category", "ELECTRONICS"))
+
+            .andExpect(status().isOk())
+            .andExpect(view().name("edit-listing"))
+            .andExpect(model().attributeExists("photoError"));
+
+    verify(listingRepository, never()).save(listing);
+    verify(listingPhotoRepository, never()).save(
+            org.mockito.ArgumentMatchers.any(ListingPhoto.class));
+}
+
+@Test
+void testOwnerCannotUploadPhotoLargerThan5MB() throws Exception {
+
+    int listingId = 120;
+
+    Account owner = new Account(
+            2,
+            "Alice",
+            "alice@example.com",
+            "hashedPassword",
+            AccountRole.USER
+    );
+
+    owner.addListingId(listingId);
+
+    Listing listing = new Listing();
+    listing.setListingId(listingId);
+    listing.setSeller(owner);
+
+    when(accountRepository.findById(2))
+            .thenReturn(Optional.of(owner));
+
+    when(listingRepository.findById(listingId))
+            .thenReturn(Optional.of(listing));
+
+    when(listingPhotoRepository.findByListingOrderByPhotoIdAsc(listing))
+            .thenReturn(List.of());
+
+    when(googleMapsService.geocodeAddress("Burnaby, BC"))
+            .thenReturn(new double[]{49.28, -122.91});
+
+    MockMultipartFile photo = new MockMultipartFile(
+            "uploadedPhotos",
+            "large-photo.png",
+            "image/png",
+            new byte[5 * 1024 * 1024 + 1]
+    );
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute("session_account", owner);
+
+    mockMvc.perform(multipart("/listings/{id}/edit", listingId)
+            .file(photo)
+            .session(session)
+            .param("title", "Test Listing")
+            .param("description", "Test Description")
+            .param("price", "25")
+            .param("condition", "USED")
+            .param("location", "Burnaby, BC")
+            .param("category", "ELECTRONICS"))
+
+            .andExpect(status().isOk())
+            .andExpect(view().name("edit-listing"))
+            .andExpect(model().attributeExists("photoError"));
+
+    verify(listingRepository, never()).save(listing);
+    verify(listingPhotoRepository, never()).save(
+            org.mockito.ArgumentMatchers.any(ListingPhoto.class));
+}
+
+@Test
+void testOwnerCannotExceedMaximumOf10Photos() throws Exception {
+
+    int listingId = 130;
+
+    Account owner = new Account(
+            2,
+            "Alice",
+            "alice@example.com",
+            "hashedPassword",
+            AccountRole.USER
+    );
+
+    owner.addListingId(listingId);
+
+    Listing listing = new Listing();
+    listing.setListingId(listingId);
+    listing.setSeller(owner);
+
+    List<ListingPhoto> existingPhotos = List.of(
+            new ListingPhoto(),
+            new ListingPhoto(),
+            new ListingPhoto(),
+            new ListingPhoto(),
+            new ListingPhoto(),
+            new ListingPhoto(),
+            new ListingPhoto(),
+            new ListingPhoto(),
+            new ListingPhoto(),
+            new ListingPhoto()
+    );
+
+    when(accountRepository.findById(2))
+            .thenReturn(Optional.of(owner));
+
+    when(listingRepository.findById(listingId))
+            .thenReturn(Optional.of(listing));
+
+    when(listingPhotoRepository.findByListingOrderByPhotoIdAsc(listing))
+            .thenReturn(existingPhotos);
+
+    when(googleMapsService.geocodeAddress("Burnaby, BC"))
+            .thenReturn(new double[]{49.28, -122.91});
+
+    MockMultipartFile photo = new MockMultipartFile(
+            "uploadedPhotos",
+            "photo.png",
+            "image/png",
+            "test image".getBytes()
+    );
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute("session_account", owner);
+
+    mockMvc.perform(multipart("/listings/{id}/edit", listingId)
+            .file(photo)
+            .session(session)
+            .param("title", "Test Listing")
+            .param("description", "Test Description")
+            .param("price", "25")
+            .param("condition", "USED")
+            .param("location", "Burnaby, BC")
+            .param("category", "ELECTRONICS"))
+
+            .andExpect(status().isOk())
+            .andExpect(view().name("edit-listing"))
+            .andExpect(model().attributeExists("photoError"));
+
+    verify(listingRepository, never()).save(listing);
+    verify(listingPhotoRepository, never()).save(
+            org.mockito.ArgumentMatchers.any(ListingPhoto.class));
+}
+
+@Test
+void testRegularUserCannotUploadPhotoToAnotherUsersListing() throws Exception {
+
+    int listingId = 140;
+
+    Account user = new Account(
+            2,
+            "Alice",
+            "alice@example.com",
+            "hashedPassword",
+            AccountRole.USER
+    );
+
+    Account owner = new Account(
+            3,
+            "Bob",
+            "bob@example.com",
+            "hashedPassword",
+            AccountRole.USER
+    );
+
+    owner.addListingId(listingId);
+
+    Listing listing = new Listing();
+    listing.setListingId(listingId);
+    listing.setSeller(owner);
+
+    when(accountRepository.findById(2))
+            .thenReturn(Optional.of(user));
+
+    when(listingRepository.findById(listingId))
+            .thenReturn(Optional.of(listing));
+
+    MockMultipartFile photo = new MockMultipartFile(
+            "uploadedPhotos",
+            "photo.png",
+            "image/png",
+            "test image".getBytes()
+    );
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute("session_account", user);
+
+    mockMvc.perform(multipart("/listings/{id}/edit", listingId)
+            .file(photo)
+            .session(session)
+            .param("title", "Changed Listing")
+            .param("description", "Changed Description")
+            .param("price", "50")
+            .param("condition", "USED")
+            .param("location", "Burnaby, BC")
+            .param("category", "ELECTRONICS"))
+
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/listings"));
+
+    verify(listingRepository, never()).save(listing);
+    verify(listingPhotoRepository, never()).save(
+            org.mockito.ArgumentMatchers.any(ListingPhoto.class));
+}
+
+@Test
+void testLoggedInUserCanOpenCreateListingForm() throws Exception {
+
+    Account owner = new Account(
+            2, "Alice", "alice@example.com",
+            "hashedPassword", AccountRole.USER
+    );
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute("session_account", owner);
+
+    mockMvc.perform(get("/listings/new").session(session))
+            .andExpect(status().isOk())
+            .andExpect(view().name("create-listing"))
+            .andExpect(model().attributeExists("listing"))
+            .andExpect(model().attributeExists("categories"));
+}
+@Test
+void testLoggedOutUserCannotOpenCreateListingForm() throws Exception {
+
+    mockMvc.perform(get("/listings/new"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/login"));
+}
+@Test
+void testValidListingIsSavedAndLinkedToSeller() throws Exception {
+
+    Account owner = new Account(
+            2, "Alice", "alice@example.com",
+            "hashedPassword", AccountRole.USER
+    );
+
+    when(accountRepository.findById(2))
+            .thenReturn(Optional.of(owner));
+
+    when(googleMapsService.geocodeAddress("Burnaby, BC"))
+            .thenReturn(new double[]{49.28, -122.91});
+
+    when(listingRepository.save(any(Listing.class)))
+            .thenAnswer(invocation -> {
+                Listing saved = invocation.getArgument(0);
+                saved.setListingId(150);
+                return saved;
+            });
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute("session_account", owner);
+
+    mockMvc.perform(post("/listings")
+            .session(session)
+            .param("title", "Engineering Textbook")
+            .param("description", "Used engineering textbook")
+            .param("price", "25.50")
+            .param("condition", "USED")
+            .param("location", "Burnaby, BC")
+            .param("category", "BOOKS_COMICS"))
+
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/listings/150"));
+
+    ArgumentCaptor<Listing> captor =
+            ArgumentCaptor.forClass(Listing.class);
+
+    verify(listingRepository).save(captor.capture());
+
+    Listing savedListing = captor.getValue();
+
+    assertEquals("Engineering Textbook", savedListing.getTitle());
+    assertEquals(owner, savedListing.getSeller());
+    assertEquals(25.50, savedListing.getPrice(), 0.001);
+    assertEquals(150, savedListing.getListingId());
+
+    assertEquals(true, owner.getListingIds().contains(150));
+
+    verify(accountRepository).save(owner);
+}
+@Test
+void testInvalidRequiredListingFieldsAreRejected() throws Exception {
+
+    Account owner = new Account(
+            2, "Alice", "alice@example.com",
+            "hashedPassword", AccountRole.USER
+    );
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute("session_account", owner);
+
+    mockMvc.perform(post("/listings")
+            .session(session)
+            .param("title", " ")
+            .param("description", "")
+            .param("price", "25")
+            .param("condition", "")
+            .param("location", "")
+            .param("category", ""))
+
+            .andExpect(status().isOk())
+            .andExpect(view().name("create-listing"))
+            .andExpect(model().attributeHasFieldErrors(
+                    "listing", "title"))
+            .andExpect(model().attributeHasFieldErrors(
+                    "listing", "description"))
+            .andExpect(model().attributeHasFieldErrors(
+                    "listing", "condition"))
+            .andExpect(model().attributeHasFieldErrors(
+                    "listing", "location"))
+            .andExpect(model().attributeHasFieldErrors(
+                    "listing", "category"));
+
+    verify(listingRepository, never()).save(any(Listing.class));
+}
+@Test
+void testNegativeListingPriceIsRejected() throws Exception {
+
+    Account owner = new Account(
+            2, "Alice", "alice@example.com",
+            "hashedPassword", AccountRole.USER
+    );
+
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute("session_account", owner);
+
+    mockMvc.perform(post("/listings")
+            .session(session)
+            .param("title", "Engineering Textbook")
+            .param("description", "Used textbook")
+            .param("price", "-10")
+            .param("condition", "USED")
+            .param("location", "Burnaby, BC")
+            .param("category", "BOOKS_COMICS"))
+
+            .andExpect(status().isOk())
+            .andExpect(view().name("create-listing"))
+            .andExpect(model().attributeHasFieldErrors(
+                    "listing", "price"));
+
+    verify(listingRepository, never()).save(any(Listing.class));
+}
+
+
 }
