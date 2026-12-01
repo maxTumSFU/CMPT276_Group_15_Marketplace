@@ -26,6 +26,12 @@ import com.marketplace.sfu_marketplace.models.AccountRole;
 import com.marketplace.sfu_marketplace.repositories.AccountRepository;
 import com.marketplace.sfu_marketplace.repositories.ListingRepository;
 
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
 public class AdminControllerTest {
     
     private MockMvc mockMvc;
@@ -131,7 +137,73 @@ public class AdminControllerTest {
 
         verify(accountRepository, never()).findAll();
     }
+    @Test
+void testAdminCanBanRegularUser() throws Exception {
+    // Arrange: The admin makes the request. Alice is the account being banned.
+    Account admin = new Account(
+            1, "admin", "admin@example.com", "hashedPassword", AccountRole.ADMIN);
 
+    Account target = mock(Account.class);
+    when(target.getRole()).thenReturn(AccountRole.USER);
+
+    when(accountRepository.findByEmail("admin@example.com"))
+            .thenReturn(List.of(admin));
+    when(accountRepository.findById(7))
+            .thenReturn(Optional.of(target));
+
+    // Act: Send the ban request with the same token in the session and form.
+    mockMvc.perform(post("/admin/accounts/{id}/ban", 7)
+                    .sessionAttr("session_account", admin)
+                    .sessionAttr("adminBanToken", "test-token")
+                    .param("banToken", "test-token"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/admin/accounts/7"));
+
+    // Assert: The controller marks the target as banned and saves it.
+    verify(target).setBanned(true);
+    verify(accountRepository).save(target);
+}
+
+@Test
+void testRegularUserCannotBanAnAccount() throws Exception {
+    Account user = new Account(
+            2, "Alice", "alice@example.com", "hashedPassword", AccountRole.USER);
+
+    when(accountRepository.findByEmail("alice@example.com"))
+            .thenReturn(List.of(user));
+
+    mockMvc.perform(post("/admin/accounts/{id}/ban", 7)
+                    .sessionAttr("session_account", user)
+                    .sessionAttr("adminBanToken", "test-token")
+                    .param("banToken", "test-token"))
+            .andExpect(status().isForbidden());
+
+    verify(accountRepository, never()).findById(7);
+    verify(accountRepository, never()).save(any(Account.class));
+}
+
+        @Test
+        void testAdminCannotBanAnotherAdmin() throws Exception {
+        Account admin = new Account(
+                1, "admin", "admin@example.com", "hashedPassword", AccountRole.ADMIN);
+
+        Account targetAdmin = mock(Account.class);
+        when(targetAdmin.getRole()).thenReturn(AccountRole.ADMIN);
+
+        when(accountRepository.findByEmail("admin@example.com"))
+                .thenReturn(List.of(admin));
+        when(accountRepository.findById(7))
+                .thenReturn(Optional.of(targetAdmin));
+
+        mockMvc.perform(post("/admin/accounts/{id}/ban", 7)
+                        .sessionAttr("session_account", admin)
+                        .sessionAttr("adminBanToken", "test-token")
+                        .param("banToken", "test-token"))
+                .andExpect(status().isForbidden());
+
+        verify(targetAdmin, never()).setBanned(true);
+        verify(accountRepository, never()).save(any(Account.class));
+        }
 
 
 }
