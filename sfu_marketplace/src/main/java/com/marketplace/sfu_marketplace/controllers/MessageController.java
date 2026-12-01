@@ -3,6 +3,7 @@ package com.marketplace.sfu_marketplace.controllers;
 
 import com.marketplace.sfu_marketplace.models.Account;
 import com.marketplace.sfu_marketplace.models.Listing;
+import com.marketplace.sfu_marketplace.models.ListingStatus;
 import com.marketplace.sfu_marketplace.models.Message;
 
 import com.marketplace.sfu_marketplace.repositories.AccountRepository;
@@ -60,6 +61,11 @@ public class MessageController {
         if (listing == null) {
             return "redirect:/listings";
         }
+
+        // Prevent starting a new conversation about a sold listing
+if (listing.getStatus() == ListingStatus.SOLD) {
+    return "redirect:/listings/" + listingId;
+}
 
         // Get the latest account information from the database
         Account buyer = accountRepository.findById(
@@ -136,6 +142,12 @@ public class MessageController {
             return "redirect:/listings";
         }
 
+        // Prevent new conversations about sold listings
+// Existing conversations remain accessible
+if (listing.getStatus() == ListingStatus.SOLD && messages.isEmpty()) {
+    return "redirect:/listings/" + listingId;
+}
+
         // Mark incoming messages as read when the conversation is opened
         messageRepository.markConversationAsRead(
                 listing, otherAccount, currentAccount);
@@ -200,7 +212,13 @@ public class MessageController {
         // Sellers can reply only after a buyer has started the conversation
         if (currentIsSeller && existingMessages.isEmpty()) {
             return "redirect:/listings";
-        }
+        } 
+
+        // Prevent sending the first message about a sold listing
+// Allow messaging to continue in existing conversations
+if (listing.getStatus() == ListingStatus.SOLD && existingMessages.isEmpty()) {
+    return "redirect:/listings/" + listingId;
+}
 
         // Prevent empty messages from being saved
         if (content == null || content.trim().isEmpty()) {

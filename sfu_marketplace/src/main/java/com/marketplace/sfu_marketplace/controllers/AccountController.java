@@ -50,8 +50,7 @@ public class AccountController {
     @GetMapping("/register")
     public String getRegister(HttpSession session) {
 
-        Account account =
-                (Account) session.getAttribute("session_account");
+        Account account = (Account) session.getAttribute("session_account");
 
         if (account != null) {
             return "redirect:/account";
@@ -64,10 +63,16 @@ public class AccountController {
     public String register(
             @RequestParam String username,
             @RequestParam String email,
-            @RequestParam String password) {
+            @RequestParam String password,
+            Model model) {
 
-        List<Account> existingAccounts =
-                accountRepository.findByEmail(email);
+        //only allow SFU email addresses to register
+        if (email == null || !email.trim().toLowerCase().endsWith("@sfu.ca")) {
+            return "register";
+        }
+
+        //forbid already used e-mails to register
+        List<Account> existingAccounts = accountRepository.findByEmail(email);
 
            email = email.strip();
 
@@ -76,9 +81,9 @@ public class AccountController {
         }
 
         Account account = new Account();
-
+        
         account.setUsername(username);
-        account.setEmail(email);
+        account.setEmail(email.trim());
         account.setPassword(passwordEncoder.encode(password));
         account.setRole(AccountRole.USER);
 
@@ -87,7 +92,7 @@ public class AccountController {
         return "redirect:/login";
     }
 
-    // Login page
+    //login page
     @GetMapping("/login")
     public String getLogin(
             Model model,

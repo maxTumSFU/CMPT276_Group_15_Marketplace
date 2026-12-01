@@ -7,6 +7,7 @@ import com.cloudinary.utils.ObjectUtils;
 import com.marketplace.sfu_marketplace.models.Account;
 import com.marketplace.sfu_marketplace.models.AccountRole;
 import com.marketplace.sfu_marketplace.models.Listing;
+import com.marketplace.sfu_marketplace.models.ListingStatus;
 import com.marketplace.sfu_marketplace.models.ListingPhoto;
 import com.marketplace.sfu_marketplace.models.Categories;
 
@@ -572,6 +573,49 @@ public class ListingController {
             return "create-listing";
         }
     }
+
+    // Changes a listing between AVAILABLE and SOLD
+@PostMapping("/listings/{id}/status")
+public String toggleListingStatus(
+        @PathVariable int id,
+        HttpSession session) {
+
+    Account sessionAccount =
+            (Account) session.getAttribute("session_account");
+
+    if (sessionAccount == null) {
+        return "redirect:/login";
+    }
+
+    Account account = accountRepository.findById(
+            sessionAccount.getAccountId()).orElse(null);
+
+    if (account == null) {
+        return "redirect:/login";
+    }
+
+    Listing listing = listingRepository.findById(id).orElse(null);
+
+    if (listing == null) {
+        return "redirect:/my-listings";
+    }
+
+    // Only the listing owner can change its status
+    if (!account.getListingIds().contains(id)) {
+        return "redirect:/listings";
+    }
+
+    // Switch between AVAILABLE and SOLD
+    if (listing.getStatus() == ListingStatus.AVAILABLE) {
+        listing.setStatus(ListingStatus.SOLD);
+    } else {
+        listing.setStatus(ListingStatus.AVAILABLE);
+    }
+
+    listingRepository.save(listing);
+
+    return "redirect:/my-listings";
+}
 
     // Deletes a listing if the user is its owner or an admin
     @Transactional

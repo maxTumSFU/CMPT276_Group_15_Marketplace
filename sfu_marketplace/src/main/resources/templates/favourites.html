@@ -33,6 +33,13 @@
                     </h3>
 
                     <p th:text="${item.description}"></p>
+                    <!-- Listing status -->
+<p>
+    <strong>Status:</strong>
+    <span th:text="${item.status}">
+        AVAILABLE
+    </span>
+</p>
 
                     <a class="view-link"
                        th:href="@{/listings/{id}(id=${item.listingId})}">

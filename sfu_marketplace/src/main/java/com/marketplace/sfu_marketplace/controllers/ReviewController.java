@@ -1,15 +1,22 @@
 package com.marketplace.sfu_marketplace.controllers;
 
 import com.marketplace.sfu_marketplace.models.Account;
+import com.marketplace.sfu_marketplace.models.Listing;
+import com.marketplace.sfu_marketplace.models.ListingStatus;
 import com.marketplace.sfu_marketplace.models.Review;
+
 import com.marketplace.sfu_marketplace.repositories.AccountRepository;
+import com.marketplace.sfu_marketplace.repositories.ListingRepository;
 import com.marketplace.sfu_marketplace.repositories.ReviewRepository;
+
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @Controller
@@ -17,51 +24,37 @@ public class ReviewController {
 
     private final ReviewRepository reviewRepository;
     private final AccountRepository accountRepository;
+    private final ListingRepository listingRepository;
 
-    public ReviewController(ReviewRepository reviewRepository, AccountRepository accountRepository) {
+    public ReviewController(
+            ReviewRepository reviewRepository,
+            AccountRepository accountRepository,
+            ListingRepository listingRepository) {
+
         this.reviewRepository = reviewRepository;
         this.accountRepository = accountRepository;
+        this.listingRepository = listingRepository;
     }
 
-    // Display reviews for a particular seller
+    // Keep the old reviews URL working
+    // It now redirects to the Reviews tab on the new seller page
     @GetMapping("/reviews/{sellerId}")
-    public String showReviews(@PathVariable int sellerId, Model model, HttpSession session) {
+    public String showReviews(@PathVariable int sellerId) {
 
-        Account seller = accountRepository.findById(sellerId).orElse(null);
-
-        if (seller == null) {
-            return "redirect:/listings";
-        }
-
-        List<Review> reviews = reviewRepository.findBySeller(seller);
-
-        Account account = (Account) session.getAttribute("session_account");
-
-        // Calculate average rating
-        double averageRating = reviews.stream().mapToInt(Review::getRating).average().orElse(0.0);
-
-        // Check whether current user has already reviewed seller
-        boolean alreadyReviewed = false;
-
-        if (account != null) {
-            alreadyReviewed = reviewRepository.existsByRaterAndSeller(account, seller);
-        }
-
-        model.addAttribute("seller", seller);
-        model.addAttribute("reviews", reviews);
-        model.addAttribute("review", new Review());
-        model.addAttribute("account", account);
-        model.addAttribute("averageRating", averageRating);
-        model.addAttribute("alreadyReviewed", alreadyReviewed);
-
-        return "reviews";
+        return "redirect:/sellers/" + sellerId + "?tab=reviews";
     }
 
-    // Submit a review
-    @PostMapping("/reviews/{sellerId}")
-    public String submitReview(@PathVariable int sellerId, @Valid @ModelAttribute("review") Review review, BindingResult result, HttpSession session, Model model) {
+    // Submit a review from the new seller page
+    @PostMapping("/sellers/{sellerId}/reviews")
+    public String submitReview(
+            @PathVariable int sellerId,
+            @Valid @ModelAttribute("review") Review review,
+            BindingResult result,
+            HttpSession session,
+            Model model) {
 
-        Account sessionAccount = (Account) session.getAttribute("session_account");
+        Account sessionAccount =
+                (Account) session.getAttribute("session_account");
 
         // User must be logged in
         if (sessionAccount == null) {
@@ -76,39 +69,53 @@ public class ReviewController {
 
         // Prevent users from reviewing themselves
         if (sessionAccount.getAccountId() == sellerId) {
-            return "redirect:/reviews/" + sellerId;
+            return "redirect:/sellers/" + sellerId + "?tab=reviews";
         }
 
         // Prevent duplicate reviews
         if (reviewRepository.existsByRaterAndSeller(sessionAccount, seller)) {
-            return "redirect:/reviews/" + sellerId;
+            return "redirect:/sellers/" + sellerId + "?tab=reviews";
         }
 
-        // Display validation errors
+        // If validation fails, redisplay the seller page with errors
         if (result.hasErrors()) {
 
             List<Review> reviews = reviewRepository.findBySeller(seller);
 
-            double averageRating = reviews.stream().mapToInt(Review::getRating).average().orElse(0.0);
+            List<Listing> listings =
+                    listingRepository.findBySellerAndStatusOrderByDateCreatedDesc(
+                            seller,
+                            ListingStatus.AVAILABLE
+                    );
+
+            double averageRating = reviews.stream()
+                    .mapToInt(Review::getRating)
+                    .average()
+                    .orElse(0.0);
 
             model.addAttribute("seller", seller);
             model.addAttribute("reviews", reviews);
-            model.addAttribute("account", sessionAccount);
+            model.addAttribute("listings", listings);
             model.addAttribute("averageRating", averageRating);
+            model.addAttribute("account", sessionAccount);
             model.addAttribute("alreadyReviewed", false);
+            model.addAttribute("activeTab", "reviews");
+
+            // Keep the submitted review so the user doesn't lose their input
+            // Spring also exposes the BindingResult for Thymeleaf validation
             model.addAttribute("review", review);
 
-            return "reviews";
+            return "seller-page";
         }
 
-        // Connect review to reviewer and seller
+        // Connect the review to its author and seller
         review.setRater(sessionAccount);
         review.setSeller(seller);
 
-        // Save review
+        // Save the review
         reviewRepository.save(review);
 
-        // Redirect to prevent duplicate form submissions
-        return "redirect:/reviews/" + sellerId;
+        // Redirect to the Reviews tab after successful submission
+        return "redirect:/sellers/" + sellerId + "?tab=reviews";
     }
 }

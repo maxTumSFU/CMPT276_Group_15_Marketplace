@@ -84,19 +84,46 @@
                         </span>
                     </p>
 
-                    <!-- View listing details -->
-                    <a class="view-link"
-                       th:href="@{/listings/{id}(id=${item.listingId})}">
-                        View Details →
-                    </a>
+                    <!-- Mark an available listing as sold -->
+<form class="status-form"
+      th:if="${item.status.name() == 'AVAILABLE'}"
+      th:action="@{/listings/{id}/status(id=${item.listingId})}"
+      method="post">
 
-                    <br><br>
+    <button type="submit">
+        Mark as Sold
+    </button>
 
-                    <!-- Edit listing -->
-                    <a class="view-link"
-                       th:href="@{/listings/{id}/edit(id=${item.listingId})}">
-                        Edit Listing
-                    </a>
+</form>
+
+<!-- Make a sold listing available again -->
+<form class="status-form"
+      th:if="${item.status.name() == 'SOLD'}"
+      th:action="@{/listings/{id}/status(id=${item.listingId})}"
+      method="post">
+
+    <button type="submit">
+        Mark as Available
+    </button>
+
+</form>
+
+                   <!-- Listing actions -->
+<div class="my-listing-actions">
+
+    <!-- View listing details -->
+    <a class="view-link"
+       th:href="@{/listings/{id}(id=${item.listingId})}">
+        View Details →
+    </a>
+
+    <!-- Edit listing -->
+    <a class="view-link"
+       th:href="@{/listings/{id}/edit(id=${item.listingId})}">
+        Edit Listing
+    </a>
+
+</div>
 
                 </div>
 

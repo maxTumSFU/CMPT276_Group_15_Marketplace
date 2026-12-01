@@ -61,7 +61,6 @@
 
         <div class="lightbox-content">
             <img id="lightboxImage" src="" alt="Listing photo">
-
             <p id="photoCounter" class="photo-counter"></p>
         </div>
 
@@ -75,6 +74,11 @@
 
     <!-- Listing information -->
     <section class="listing_details">
+
+        <p>
+            <strong>Status:</strong>
+            <span th:text="${listing.status}">AVAILABLE</span>
+        </p>
 
         <p>
             <strong>Category:</strong>
@@ -98,20 +102,29 @@
                 : 'Not available'}"></span>
         </p>
 
+        <!-- Seller information and rating -->
         <p>
             <strong>Seller:</strong>
 
-            <a th:href="@{/reviews/{id}(id=${listing.seller.accountId})}"
+            <a th:href="@{/sellers/{id}(id=${listing.seller.accountId})}"
             th:text="${listing.seller.username}">
             </a>
+
+            <span th:if="${!#lists.isEmpty(sellerReviews)}">
+                <span style="color: #E5A000;">★</span>
+
+                <strong th:text="${#numbers.formatDecimal(averageRating, 1, 2)}">
+                    4.50
+                </strong>
+            </span>
         </p>
 
     </section>
 
-    <!-- google map -->
+    <!-- Google map -->
     <div class="listing-location"
-        th:if="${listing.latitude != null
-                and listing.longitude != null}">
+         th:if="${listing.latitude != null
+                 and listing.longitude != null}">
 
         <h2>Item Location</h2>
 
@@ -131,25 +144,10 @@
 
     </div>
 
-
-    <!-- Save or remove listing from favourites -->
-    <form id="favourite-form"
-        th:if="${sessionAccount != null}"
-        th:action="@{/favourites/{id}/state(id=${listing.listingId})}"
-        method="post">
-
-        <button type="submit"
-                id="favourite-button"
-                th:attr="aria-pressed=${isFavourite}"
-                th:text="${isFavourite ? '♥ Saved' : '♡ Save to Favourites'}">
-        </button>
-
-        <p id="favourite-message" role="status"></p>
-    </form>
-
     <!-- Show Message Seller to logged-in buyers who are not the seller -->
     <div th:if="${sessionAccount != null
-            and sessionAccount.accountId != listing.seller.accountId}">
+        and sessionAccount.accountId != listing.seller.accountId
+        and listing.status.name() == 'AVAILABLE'}">
 
         <a th:href="@{/messages/start/{id}(id=${listing.listingId})}"
            class="message-seller-link">
@@ -159,7 +157,8 @@
     </div>
 
     <!-- Ask users to log in before messaging -->
-    <div th:if="${sessionAccount == null}">
+    <div th:if="${sessionAccount == null
+        and listing.status.name() == 'AVAILABLE'}">
 
         <a th:href="@{/login}" class="message-seller-link">
             Log in to message seller
@@ -167,19 +166,10 @@
 
     </div>
 
-    <!-- Return to the listings page -->
-    <div class="link">
-        <p>
-            <a th:href="@{/listings}">← Back to Listings</a>
-        </p>
-    </div>
-
     <!-- Controls the larger photo viewer -->
     <script>
 
-        // ========================================
         // PHOTO VIEWER
-        // ========================================
 
         const photos =
             document.querySelectorAll(".detail-listing-image");
@@ -204,7 +194,7 @@
 
         let currentPhotoIndex = 0;
 
-        // Opens the selected photo in the larger viewer.
+        // Opens the selected photo.
         function openPhoto(index) {
 
             if (photos.length === 0) return;
@@ -214,7 +204,7 @@
             lightbox.hidden = false;
         }
 
-        // Updates the displayed photo and photo counter.
+        // Updates the displayed photo and counter.
         function updatePhoto() {
 
             lightboxImage.src = photos[currentPhotoIndex].src;
@@ -242,12 +232,12 @@
             updatePhoto();
         }
 
-        // Closes the larger photo viewer.
+        // Closes the photo viewer.
         function closePhotoViewer() {
             lightbox.hidden = true;
         }
 
-        // Opens the viewer when a listing photo is clicked.
+        // Opens the viewer when a photo is clicked.
         photos.forEach((photo, index) => {
 
             photo.addEventListener("click", () => {
@@ -269,111 +259,178 @@
 
         });
 
-        // Keyboard controls for the photo viewer.
+        // Keyboard controls.
         document.addEventListener("keydown", (event) => {
 
             if (lightbox.hidden) return;
 
             if (event.key === "Escape") {
-
                 closePhotoViewer();
-
             } else if (event.key === "ArrowLeft") {
-
                 showPreviousPhoto();
-
             } else if (event.key === "ArrowRight") {
-
                 showNextPhoto();
-
             }
 
         });
 
     </script>
 
-    <script>
-    const favouriteForm = document.getElementById("favourite-form");
+     <!-- Listing action buttons -->
+<div class="listing-action-area">
 
-    if (favouriteForm) {
-        const button = document.getElementById("favourite-button");
-        const message = document.getElementById("favourite-message");
+    <!-- Save or remove listing from favourites -->
+    <form id="favourite-form"
+          class="listing-action-form"
+          th:if="${sessionAccount != null}"
+          th:action="@{/favourites/{id}/state(id=${listing.listingId})}"
+          method="post">
 
-        favouriteForm.addEventListener("submit", async (event) => {
-            event.preventDefault();
+        <button type="submit"
+                id="favourite-button"
+                class="listing-action-button favourite-button"
+                th:attr="aria-pressed=${isFavourite}"
+                th:text="${isFavourite ? '♥ Saved' : '♡ Save to Favourites'}">
+        </button>
 
-            if (button.disabled) return;
+        <p id="favourite-message" role="status"></p>
+    </form>
 
-            const shouldSave = button.getAttribute("aria-pressed") !== "true";
-            const data = new FormData(favouriteForm);
-            data.set("saved", String(shouldSave));
+    <!-- Manage listing: owner only -->
+    <div class="listing-owner-section"
+         th:if="${sessionAccount != null and isOwner}">
 
-            button.disabled = true;
-            message.textContent = "";
+        <h3>Manage Your Listing</h3>
 
-            try {
-                const response = await fetch(favouriteForm.action, {
-                    method: "POST",
-                    body: data,
-                    headers: { "Accept": "application/json" }
-                });
+        <div class="listing-owner-actions">
 
-                if (response.status === 401 || response.redirected) {
-                    message.textContent = "Please log in again to save listings.";
-                    return;
-                }
+            <!-- Edit listing -->
+            <form class="listing-action-form"
+                  th:action="@{/listings/{id}/edit(id=${listing.listingId})}"
+                  method="get">
 
-                if (!response.ok) {
-                    throw new Error("Request failed");
-                }
+                <button type="submit"
+                        class="listing-action-button edit-button">
+                     Edit
+                </button>
+            </form>
 
-                const result = await response.json();
+            <!-- Delete listing -->
+            <form class="listing-action-form"
+                  th:action="@{/listings/{id}/delete(id=${listing.listingId})}"
+                  method="post">
 
-                button.setAttribute("aria-pressed", String(result.saved));
-                button.textContent = result.saved
-                    ? "♥ Saved"
-                    : "♡ Save to Favourites";
+                <button type="submit"
+                        class="listing-action-button delete-button">
+                    Delete
+                </button>
+            </form>
 
-                message.textContent = result.saved
-                    ? "Added to your favourites."
-                    : "Removed from your favourites.";
-            } catch (error) {
-                message.textContent = "Could not update favourites. Please try again.";
-            } finally {
-                button.disabled = false;
-            }
-        });
-    }
-</script>
-    <!-- delete lsiting button -->
-    <form th:if="${sessionAccount != null and sessionAccount.role.name() == 'ADMIN'}"
-        th:action="@{/listings/{id}/delete(id=${listing.listingId})}"
-        method="post">
+        </div>
 
-        <button type="submit" >
+    </div>
+
+    <!-- Admin delete permission -->
+    <form class="listing-action-form"
+          th:if="${sessionAccount != null
+                  and sessionAccount.role.name() == 'ADMIN'
+                  and !isOwner}"
+          th:action="@{/listings/{id}/delete(id=${listing.listingId})}"
+          method="post">
+
+        <button type="submit"
+                class="listing-action-button delete-button">
             Delete Listing
         </button>
     </form>
 
-   <!-- Edit listing button (only visible to the owner) -->
-<form th:if="${sessionAccount != null and isOwner}"
-      th:action="@{/listings/{id}/edit(id=${listing.listingId})}"
-      method="get">
+    <!-- Back to Listings -->
+    <div class="listing-back-action">
+        <a th:href="@{/listings}" class="back-listings-button">
+            ← Back to Listings
+        </a>
+    </div>
 
-    <button type="submit">
-        Edit My Listing
-    </button>
-</form>
+</div>
 
-<!-- Delete listing button (only visible to the owner) -->
-<form th:if="${sessionAccount != null and isOwner}"
-      th:action="@{/listings/{id}/delete(id=${listing.listingId})}"
-      method="post">
+    <!-- Favourite button JavaScript -->
+    <script>
 
-    <button type="submit">
-        Delete My Listing
-    </button>
-</form>
+        const favouriteForm =
+            document.getElementById("favourite-form");
+
+        if (favouriteForm) {
+
+            const button =
+                document.getElementById("favourite-button");
+
+            const message =
+                document.getElementById("favourite-message");
+
+            favouriteForm.addEventListener("submit", async (event) => {
+
+                event.preventDefault();
+
+                if (button.disabled) return;
+
+                const shouldSave =
+                    button.getAttribute("aria-pressed") !== "true";
+
+                const data = new FormData(favouriteForm);
+                data.set("saved", String(shouldSave));
+
+                button.disabled = true;
+                message.textContent = "";
+
+                try {
+
+                    const response = await fetch(favouriteForm.action, {
+                        method: "POST",
+                        body: data,
+                        headers: { "Accept": "application/json" }
+                    });
+
+                    if (response.status === 401 || response.redirected) {
+                        message.textContent =
+                            "Please log in again to save listings.";
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error("Request failed");
+                    }
+
+                    const result = await response.json();
+
+                    button.setAttribute(
+                        "aria-pressed",
+                        String(result.saved)
+                    );
+
+                    button.textContent = result.saved
+                        ? "♥ Saved"
+                        : "♡ Save to Favourites";
+
+                    message.textContent = result.saved
+                        ? "Added to your favourites."
+                        : "Removed from your favourites.";
+
+                } catch (error) {
+
+                    message.textContent =
+                        "Could not update favourites. Please try again.";
+
+                } finally {
+
+                    button.disabled = false;
+
+                }
+
+            });
+
+        }
+
+    </script>
 
 </body>
 </html>

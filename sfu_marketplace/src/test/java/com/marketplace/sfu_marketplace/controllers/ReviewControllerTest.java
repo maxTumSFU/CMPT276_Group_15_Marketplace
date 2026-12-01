@@ -5,8 +5,9 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import java.util.List;
+
 import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -15,9 +16,11 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
 import com.marketplace.sfu_marketplace.models.Account;
 import com.marketplace.sfu_marketplace.models.Review;
 import com.marketplace.sfu_marketplace.repositories.AccountRepository;
+import com.marketplace.sfu_marketplace.repositories.ListingRepository;
 import com.marketplace.sfu_marketplace.repositories.ReviewRepository;
 
 public class ReviewControllerTest {
@@ -30,12 +33,19 @@ public class ReviewControllerTest {
     @Mock
     private AccountRepository accountRepository;
 
+    @Mock
+    private ListingRepository listingRepository;
+
     @BeforeEach
     void setUp() {
 
         MockitoAnnotations.openMocks(this);
 
-        ReviewController controller = new ReviewController(reviewRepository, accountRepository);
+        ReviewController controller = new ReviewController(
+                reviewRepository,
+                accountRepository,
+                listingRepository
+        );
 
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
@@ -52,33 +62,14 @@ public class ReviewControllerTest {
         return account;
     }
 
-    // Test displaying reviews and calculating average rating
+    // Test displaying reviews redirects to the new seller page
     @Test
     void testShowReviews() throws Exception {
 
-        Account seller = createAccount(1, "Alice");
-
-        Review r1 = new Review(5, "Great seller!");
-        Review r2 = new Review(3, "Good experience.");
-
-        List<Review> reviews = List.of(r1, r2);
-
-        when(accountRepository.findById(1))
-                .thenReturn(Optional.of(seller));
-
-        when(reviewRepository.findBySeller(seller))
-                .thenReturn(reviews);
-
         mockMvc.perform(get("/reviews/1"))
 
-                .andExpect(status().isOk())
-                .andExpect(view().name("reviews"))
-                .andExpect(model().attribute("seller", seller))
-                .andExpect(model().attribute("reviews", reviews))
-                .andExpect(model().attribute("averageRating", 4.0));
-
-        verify(accountRepository).findById(1);
-        verify(reviewRepository).findBySeller(seller);
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/sellers/1?tab=reviews"));
     }
 
     // Test successfully submitting a review
@@ -97,13 +88,13 @@ public class ReviewControllerTest {
         when(reviewRepository.existsByRaterAndSeller(reviewer, seller))
                 .thenReturn(false);
 
-        mockMvc.perform(post("/reviews/1")
+        mockMvc.perform(post("/sellers/1/reviews")
                 .session(session)
                 .param("rating", "5")
                 .param("comment", "Great seller!"))
 
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/reviews/1"));
+                .andExpect(redirectedUrl("/sellers/1?tab=reviews"));
 
         ArgumentCaptor<Review> reviewCaptor =
                 ArgumentCaptor.forClass(Review.class);
@@ -137,13 +128,13 @@ public class ReviewControllerTest {
         when(accountRepository.findById(1))
                 .thenReturn(Optional.of(seller));
 
-        mockMvc.perform(post("/reviews/1")
+        mockMvc.perform(post("/sellers/1/reviews")
                 .session(session)
                 .param("rating", "5")
                 .param("comment", "My own review"))
 
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/reviews/1"));
+                .andExpect(redirectedUrl("/sellers/1?tab=reviews"));
 
         org.mockito.Mockito.verifyNoInteractions(reviewRepository);
     }
@@ -164,13 +155,13 @@ public class ReviewControllerTest {
         when(reviewRepository.existsByRaterAndSeller(reviewer, seller))
                 .thenReturn(true);
 
-        mockMvc.perform(post("/reviews/1")
+        mockMvc.perform(post("/sellers/1/reviews")
                 .session(session)
                 .param("rating", "5")
                 .param("comment", "Great seller!"))
 
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/reviews/1"));
+                .andExpect(redirectedUrl("/sellers/1?tab=reviews"));
 
         verify(reviewRepository)
                 .existsByRaterAndSeller(reviewer, seller);
