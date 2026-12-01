@@ -1,6 +1,7 @@
 package com.marketplace.sfu_marketplace.controllers;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,6 +42,7 @@ import com.marketplace.sfu_marketplace.repositories.MessageRepository;
 import com.marketplace.sfu_marketplace.models.ListingStatus;
 import com.marketplace.sfu_marketplace.models.Categories;
 import com.marketplace.sfu_marketplace.models.ItemCondition;
+import com.marketplace.sfu_marketplace.repositories.ReviewRepository;
 
 import com.marketplace.sfu_marketplace.services.GoogleMapsService;
 
@@ -66,24 +68,21 @@ public class ListingControllerTest {
     @Mock
     private Cloudinary cloudinary;
 
+@BeforeEach
+void setUp() {
+    MockitoAnnotations.openMocks(this);
 
-    @BeforeEach
-    void setUp() {
+    ListingController controller = new ListingController(
+            listingRepository,
+            accountRepository,
+            listingPhotoRepository,
+            messageRepository,
+            googleMapsService,
+            cloudinary
+    );
 
-        MockitoAnnotations.openMocks(this);
-
-        ListingController listingController =
-                new ListingController(
-                        listingRepository,
-                        accountRepository,
-                        listingPhotoRepository,
-                        messageRepository,
-                        googleMapsService,
-                        cloudinary
-                );
-
-        mockMvc = MockMvcBuilders.standaloneSetup(listingController).build();
-    }
+    mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+}
 
     @Test
     void testAdminCanDeleteAnotherUsersListing() throws Exception {

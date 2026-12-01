@@ -12,6 +12,7 @@ import com.marketplace.sfu_marketplace.models.Listing;
 import com.marketplace.sfu_marketplace.models.ListingStatus;
 import com.marketplace.sfu_marketplace.repositories.AccountRepository;
 import com.marketplace.sfu_marketplace.repositories.ListingRepository;
+import com.marketplace.sfu_marketplace.repositories.ReviewRepository;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -23,15 +24,21 @@ class ListingBrowseControllerTest {
     private ListingRepository repository;
     private MockMvc mockMvc;
 
-    @BeforeEach
-    void setUp() {
-        repository = mock(ListingRepository.class);
-        AccountRepository accountRepository = mock(AccountRepository.class);
+   @BeforeEach
+void setUp() {
+    repository = mock(ListingRepository.class);
+    AccountRepository accountRepository = mock(AccountRepository.class);
+    ReviewRepository reviewRepository = mock(ReviewRepository.class);
 
-        ListingBrowseController controller =
-                new ListingBrowseController(repository, accountRepository);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
-    }
+    ListingBrowseController controller =
+            new ListingBrowseController(
+                    repository,
+                    accountRepository,
+                    reviewRepository
+            );
+
+    mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+}
 
     @Test
     void searchForBikeShowsMountainBike() throws Exception {
