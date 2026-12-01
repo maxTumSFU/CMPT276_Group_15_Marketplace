@@ -189,6 +189,33 @@ class MessageControllerTest {
     }
 
     @Test
+void buyerCanSeeSellerReplyInConversation() throws Exception {
+    Message buyerMessage = createMessage(buyer, seller);
+
+    Message sellerReply = createMessage(seller, buyer);
+    sellerReply.setContent("Yes, the item is still available!");
+
+    when(accountRepository.findById(1))
+            .thenReturn(Optional.of(buyer));
+
+    when(accountRepository.findById(2))
+            .thenReturn(Optional.of(seller));
+
+    when(listingRepository.findById(10))
+            .thenReturn(Optional.of(listing));
+
+    when(messageRepository.findConversation(listing, buyer, seller))
+            .thenReturn(List.of(buyerMessage, sellerReply));
+
+    mockMvc.perform(get("/messages/conversation/10/2")
+                    .session(sessionFor(buyer)))
+            .andExpect(status().isOk())
+            .andExpect(view().name("conversation"))
+            .andExpect(model().attribute(
+                    "messages", List.of(buyerMessage, sellerReply)));
+}
+
+    @Test
     void unrelatedUserCannotOpenConversation() throws Exception {
         when(accountRepository.findById(3))
                 .thenReturn(Optional.of(outsider));
@@ -267,6 +294,50 @@ class MessageControllerTest {
     }
 
     @Test
+void sellerCanReplyToBuyer() throws Exception {
+    Message previousMessage = createMessage(buyer, seller);
+
+    when(accountRepository.findById(2))
+            .thenReturn(Optional.of(seller));
+
+    when(accountRepository.findById(1))
+            .thenReturn(Optional.of(buyer));
+
+    when(listingRepository.findById(10))
+            .thenReturn(Optional.of(listing));
+
+    when(messageRepository.findConversation(listing, seller, buyer))
+            .thenReturn(List.of(previousMessage));
+
+    mockMvc.perform(post("/messages/send")
+                    .session(sessionFor(seller))
+                    .param("listingId", "10")
+                    .param("otherAccountId", "1")
+                    .param("content", "The item is still available!"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/messages/conversation/10/1"));
+
+    org.mockito.ArgumentCaptor<Message> captor =
+            org.mockito.ArgumentCaptor.forClass(Message.class);
+
+    verify(messageRepository).save(captor.capture());
+
+    Message savedMessage = captor.getValue();
+
+    org.junit.jupiter.api.Assertions.assertEquals(
+            seller, savedMessage.getSender());
+
+    org.junit.jupiter.api.Assertions.assertEquals(
+            buyer, savedMessage.getReceiver());
+
+    org.junit.jupiter.api.Assertions.assertEquals(
+            listing, savedMessage.getListing());
+
+    org.junit.jupiter.api.Assertions.assertEquals(
+            "The item is still available!", savedMessage.getContent());
+}
+
+    @Test
     void emptyMessageIsNotSaved() throws Exception {
         when(accountRepository.findById(1))
                 .thenReturn(Optional.of(buyer));
@@ -304,4 +375,69 @@ class MessageControllerTest {
         verifyNoInteractions(listingRepository);
         verifyNoInteractions(messageRepository);
     }
+
+    @Test
+void userCannotStartConversationAboutSoldListing() throws Exception {
+    listing.setStatus(ListingStatus.SOLD);
+
+    when(listingRepository.findById(10))
+            .thenReturn(Optional.of(listing));
+
+    mockMvc.perform(get("/messages/start/10")
+                    .session(sessionFor(buyer)))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/listings/10"));
+
+    verify(messageRepository, never()).save(any(Message.class));
+}
+
+@Test
+void sellerCannotMessageThemselves() throws Exception {
+    when(accountRepository.findById(2))
+            .thenReturn(Optional.of(seller));
+
+    when(listingRepository.findById(10))
+            .thenReturn(Optional.of(listing));
+
+    mockMvc.perform(get("/messages/start/10")
+                    .session(sessionFor(seller)))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/listings/10"));
+
+    verify(messageRepository, never()).save(any(Message.class));
+}
+@Test
+void inboxDisplaysSeparateConversationsForDifferentListings() throws Exception {
+    Listing secondListing = new Listing();
+    secondListing.setListingId(20);
+    secondListing.setSeller(seller);
+    secondListing.setStatus(ListingStatus.AVAILABLE);
+
+    Message firstMessage = createMessage(buyer, seller);
+
+    Message secondMessage = new Message();
+    secondMessage.setSender(buyer);
+    secondMessage.setReceiver(seller);
+    secondMessage.setListing(secondListing);
+    secondMessage.setContent("Interested in this item too!");
+
+    when(accountRepository.findById(1))
+            .thenReturn(Optional.of(buyer));
+
+    when(messageRepository
+            .findBySenderOrReceiverOrderBySentAtDesc(buyer, buyer))
+            .thenReturn(List.of(firstMessage, secondMessage));
+
+    when(messageRepository.countByReceiverAndReadFalse(buyer))
+            .thenReturn(0L);
+
+    mockMvc.perform(get("/messages")
+                    .session(sessionFor(buyer)))
+            .andExpect(status().isOk())
+            .andExpect(view().name("messages"))
+            .andExpect(model().attribute(
+                    "latestMessages",
+                    org.hamcrest.Matchers.hasSize(2)));
+}
+
 }
